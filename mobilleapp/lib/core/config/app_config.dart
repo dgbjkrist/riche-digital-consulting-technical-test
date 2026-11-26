@@ -12,7 +12,8 @@ class AppConfig {
   /// Use 127.0.0.1 (not localhost) and port 3001: on macOS, Colima often
   /// occupies IPv4 :3000 while Nest only answers on IPv6 → Flutter gets 404.
   static const devBaseUrl = 'http://127.0.0.1:3001/api/v1';
-  static const prodBaseUrl = 'https://api.walletapp.example.com/api/v1';
+  static const prodBaseUrl =
+      'https://rdc-technical-test-api.onrender.com/api/v1';
 
   static AppConfig current = const AppConfig(
     flavor: AppFlavor.dev,

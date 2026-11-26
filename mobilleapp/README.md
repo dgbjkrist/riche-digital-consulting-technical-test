@@ -15,15 +15,29 @@ flutter run -t lib/main_dev.dart
 # Android emulator:
 #   --dart-define=API_BASE_URL=http://10.0.2.2:3001/api/v1
 # Physical device:
-#   --dart-define=API_BASE_URL=http://<LAN-IP>:3001/api/v1
+#   --dart-define=API_BASE_URL=http://\u003cLAN-IP\u003e:3001/api/v1
 ```
 
 Nest base path is **`/api/v1`** (global prefix + versioning). Default port **3001**.
 
 - iOS simulator → `http://127.0.0.1:3001/api/v1` (default in `main_dev`)
 - Android emulator → `http://10.0.2.2:3001/api/v1`
-- Physical device → `http://<LAN-IP>:3001/api/v1`
+- Physical device → `http://\u003cLAN-IP\u003e:3001/api/v1`
 - Swagger → http://127.0.0.1:3001/api/docs
+
+## Production API (Render)
+
+Prod entrypoint (`lib/main.dart`) uses:
+
+`https://rdc-technical-test-api.onrender.com/api/v1`
+
+```bash
+flutter run -t lib/main.dart
+# or override:
+# flutter run -t lib/main.dart --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
+```
+
+Swagger (prod): https://rdc-technical-test-api.onrender.com/api/docs
 
 If OTP still 404, check `lsof -nP -iTCP:3000,3001 -sTCP:LISTEN` — Flutter must not hit Colima’s SSH on `:3000`.
 

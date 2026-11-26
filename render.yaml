@@ -17,12 +17,16 @@ projects:
             plan: free
             region: oregon
             rootDir: mobileappbackend
-            buildCommand: npm ci && npm run build
+            # --include=dev: Nest CLI lives in devDependencies; NODE_ENV=production
+            # would otherwise skip it during `npm ci`.
+            buildCommand: npm ci --include=dev && npm run build
             startCommand: npm run start:prod
             healthCheckPath: /api/v1/health
             envVars:
               - key: NODE_ENV
                 value: production
+              - key: NODE_VERSION
+                value: "22"
               - key: DB_SYNC
                 value: "true"
               - key: DATABASE_URL
