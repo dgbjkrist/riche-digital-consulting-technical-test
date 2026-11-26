@@ -1,0 +1,45 @@
+# Render Blueprint — FinPay API (NestJS) + Postgres
+# https://render.com/docs/blueprint-spec
+projects:
+  - name: rdc-technical-test
+    environments:
+      - name: production
+        databases:
+          - name: rdc-technical-test-db
+            plan: free
+            databaseName: finpay
+            user: finpay
+
+        services:
+          - type: web
+            name: rdc-technical-test-api
+            runtime: node
+            plan: free
+            region: oregon
+            rootDir: mobileappbackend
+            buildCommand: npm ci && npm run build
+            startCommand: npm run start:prod
+            healthCheckPath: /api/v1/health
+            envVars:
+              - key: NODE_ENV
+                value: production
+              - key: DB_SYNC
+                value: "true"
+              - key: DATABASE_URL
+                fromDatabase:
+                  name: rdc-technical-test-db
+                  property: connectionString
+              - key: JWT_ACCESS_SECRET
+                generateValue: true
+              - key: JWT_ACCESS_TTL_SECONDS
+                value: "900"
+              - key: JWT_REFRESH_TTL_SECONDS
+                value: "2592000"
+              - key: OTP_TTL_SECONDS
+                value: "300"
+              - key: OTP_LENGTH
+                value: "6"
+              - key: THROTTLE_TTL_MS
+                value: "60000"
+              - key: THROTTLE_LIMIT
+                value: "100"

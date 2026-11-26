@@ -37,8 +37,9 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, documentFactory);
 
   const port = config.get<number>('port') ?? 3000;
-  await app.listen(port);
-  console.log(`FinPay API listening on http://localhost:${port}`);
-  console.log(`Swagger docs: http://localhost:${port}/api/docs`);
+  // Render requires binding on 0.0.0.0:$PORT for inbound HTTP.
+  await app.listen(port, '0.0.0.0');
+  console.log(`FinPay API listening on http://0.0.0.0:${port}`);
+  console.log(`Swagger docs: http://0.0.0.0:${port}/api/docs`);
 }
 await bootstrap();
