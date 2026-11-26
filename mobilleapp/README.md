@@ -1,0 +1,34 @@
+# WalletApp (mobilleapp)
+
+Flutter wallet client — Clean Architecture / MVVM / Riverpod / vertical slices, offline-first transfers with Drift + idempotency keys, Dio refresh, fake-safe FCM.
+
+## Run (dev)
+
+```bash
+# Terminal 1 — NestJS backend (port 3001: Colima often owns IPv4 :3000)
+cd ../mobileappbackend && npm run start:dev
+
+# Terminal 2 — Flutter
+flutter pub get
+dart run build_runner build
+flutter run -t lib/main_dev.dart
+# Android emulator:
+#   --dart-define=API_BASE_URL=http://10.0.2.2:3001/api/v1
+# Physical device:
+#   --dart-define=API_BASE_URL=http://<LAN-IP>:3001/api/v1
+```
+
+Nest base path is **`/api/v1`** (global prefix + versioning). Default port **3001**.
+
+- iOS simulator → `http://127.0.0.1:3001/api/v1` (default in `main_dev`)
+- Android emulator → `http://10.0.2.2:3001/api/v1`
+- Physical device → `http://<LAN-IP>:3001/api/v1`
+- Swagger → http://127.0.0.1:3001/api/docs
+
+If OTP still 404, check `lsof -nP -iTCP:3000,3001 -sTCP:LISTEN` — Flutter must not hit Colima’s SSH on `:3000`.
+
+## Architecture
+
+See `lib/main_dev.dart` → `bootstrap.dart` → `WalletScope` (`app/wiring.dart`) → `WalletApp`.
+
+Feature slices live under `lib/features/` (auth, session, transfers, lock, notifications, home, gate).

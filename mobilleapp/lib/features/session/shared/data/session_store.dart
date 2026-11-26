@@ -1,0 +1,106 @@
+import 'dart:convert';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+import '../domain/signed_in_session.dart';
+
+/// Tokens + PIN hash live in secure storage. Never put OTP here.
+class SessionStore {
+  SessionStore(this._secure);
+
+  final FlutterSecureStorage _secure;
+
+  static const _accessKey = 'wallet_access_token';
+  static const _refreshKey = 'wallet_refresh_token';
+  static const _userIdKey = 'wallet_user_id';
+  static const _phoneKey = 'wallet_phone';
+  static const _displayNameKey = 'wallet_display_name';
+  static const _expiresInKey = 'wallet_expires_in';
+  static const _pinHashKey = 'wallet_pin_hash';
+  static const _lastActiveKey = 'wallet_last_active_at';
+  static const _fcmTokenKey = 'wallet_fcm_token';
+  static const _deviceIdKey = 'wallet_device_id';
+
+  static Future<SessionStore> open() async {
+    return SessionStore(const FlutterSecureStorage());
+  }
+
+  Future<SignedInSession?> readSession() async {
+    final access = await _secure.read(key: _accessKey);
+    final refresh = await _secure.read(key: _refreshKey);
+    final userId = await _secure.read(key: _userIdKey);
+    final phone = await _secure.read(key: _phoneKey);
+    if (access == null || refresh == null || userId == null || phone == null) {
+      return null;
+    }
+    final expiresRaw = await _secure.read(key: _expiresInKey);
+    final displayName = await _secure.read(key: _displayNameKey);
+    return SignedInSession(
+      userId: userId,
+      phoneNumber: phone,
+      accessToken: access,
+      refreshToken: refresh,
+      expiresIn: int.tryParse(expiresRaw ?? '') ?? 300,
+      displayName: displayName,
+    );
+  }
+
+  Future<void> saveSession(SignedInSession session) async {
+    await Future.wait([
+      _secure.write(key: _accessKey, value: session.accessToken),
+      _secure.write(key: _refreshKey, value: session.refreshToken),
+      _secure.write(key: _userIdKey, value: session.userId),
+      _secure.write(key: _phoneKey, value: session.phoneNumber),
+      _secure.write(key: _expiresInKey, value: '${session.expiresIn}'),
+      if (session.displayName != null)
+        _secure.write(key: _displayNameKey, value: session.displayName),
+    ]);
+  }
+
+  Future<void> clearSession() async {
+    await Future.wait([
+      _secure.delete(key: _accessKey),
+      _secure.delete(key: _refreshKey),
+      _secure.delete(key: _userIdKey),
+      _secure.delete(key: _phoneKey),
+      _secure.delete(key: _displayNameKey),
+      _secure.delete(key: _expiresInKey),
+    ]);
+  }
+
+  Future<void> savePinHash(String hash) =>
+      _secure.write(key: _pinHashKey, value: hash);
+
+  Future<String?> readPinHash() => _secure.read(key: _pinHashKey);
+
+  Future<void> clearPin() => _secure.delete(key: _pinHashKey);
+
+  Future<void> touchActivity() => _secure.write(
+    key: _lastActiveKey,
+    value: DateTime.now().toIso8601String(),
+  );
+
+  Future<DateTime?> readLastActive() async {
+    final raw = await _secure.read(key: _lastActiveKey);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  Future<void> saveFcmToken(String token) =>
+      _secure.write(key: _fcmTokenKey, value: token);
+
+  Future<String?> readFcmToken() => _secure.read(key: _fcmTokenKey);
+
+  Future<void> clearFcmToken() => _secure.delete(key: _fcmTokenKey);
+
+  Future<String> deviceId() async {
+    final existing = await _secure.read(key: _deviceIdKey);
+    if (existing != null && existing.isNotEmpty) return existing;
+    final created = base64UrlEncode(
+      utf8.encode('${DateTime.now().microsecondsSinceEpoch}'),
+    );
+    await _secure.write(key: _deviceIdKey, value: created);
+    return created;
+  }
+
+  static const inactivityMinutes = 30;
+}
