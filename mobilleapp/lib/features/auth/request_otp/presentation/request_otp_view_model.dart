@@ -47,9 +47,7 @@ class RequestOtpViewModel extends Notifier<RequestOtpState> {
     }
     state = state.copyWith(busy: true, clearError: true);
     try {
-      final challenge = await ref
-          .read(requestOtpRepositoryProvider)
-          .requestOtp(phone);
+      final challenge = await ref.read(requestOtpUseCaseProvider).call(phone);
       state = state.copyWith(
         busy: false,
         phone: phone,

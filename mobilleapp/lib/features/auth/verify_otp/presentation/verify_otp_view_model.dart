@@ -38,14 +38,13 @@ class VerifyOtpViewModel extends Notifier<VerifyOtpState> {
     state = state.copyWith(busy: true, clearError: true);
     try {
       final deviceId = await ref.read(sessionStoreProvider).deviceId();
-      final session = await ref
-          .read(verifyOtpRepositoryProvider)
-          .verifyOtp(
+      await ref
+          .read(verifyOtpUseCaseProvider)
+          .call(
             phoneNumber: phoneNumber,
             code: state.code.trim(),
             deviceId: deviceId,
           );
-      await ref.read(sessionManagerProvider).adopt(session);
       state = state.copyWith(busy: false);
       return true;
     } catch (error) {
