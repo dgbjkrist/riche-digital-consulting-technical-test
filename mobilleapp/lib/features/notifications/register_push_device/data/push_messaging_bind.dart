@@ -11,17 +11,26 @@ typedef TransferNotificationHandler = void Function({
   required String status,
 });
 
+typedef InboxPushHandler = void Function({
+  required String title,
+  required String body,
+  required String type,
+  String? transferId,
+});
+
 /// FCM bind: foreground local notification + tap → open transfer.
 class PushMessagingBind {
   PushMessagingBind({
     required this.onTransferStatus,
     required this.onOpenTransfer,
     this.onWelcomeBonus,
+    this.onInboxPush,
   });
 
   final TransferNotificationHandler onTransferStatus;
   final void Function(String transferId) onOpenTransfer;
   final void Function()? onWelcomeBonus;
+  final InboxPushHandler? onInboxPush;
 
   final FlutterLocalNotificationsPlugin _local =
       FlutterLocalNotificationsPlugin();
@@ -43,11 +52,7 @@ class PushMessagingBind {
 
     try {
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission(
-        alert: true,
-        badge: true,
-        sound: true,
-      );
+      await messaging.requestPermission(alert: true, badge: true, sound: true);
 
       FirebaseMessaging.onMessage.listen(_onForeground);
       FirebaseMessaging.onMessageOpenedApp.listen(_onOpened);
@@ -116,32 +121,51 @@ class PushMessagingBind {
 
   void _onForeground(RemoteMessage message) {
     final data = message.data;
-    final type = data['type'];
+    final type = data['type']?.toString() ?? 'UNKNOWN';
     final title = message.notification?.title ?? 'FinPay';
     final body = message.notification?.body ?? '';
 
     if (type == 'TRANSFER_STATUS_CHANGED') {
-      final transferId = data['transferId'] ?? '';
-      final status = data['status'] ?? '';
+      final transferId = data['transferId']?.toString() ?? '';
+      final status = data['status']?.toString() ?? '';
+      final resolvedTitle = title.isEmpty ? 'Transfert mis à jour' : title;
+      final resolvedBody = body.isEmpty ? 'Statut: $status' : body;
       onTransferStatus(transferId: transferId, status: status);
+      onInboxPush?.call(
+        title: resolvedTitle,
+        body: resolvedBody,
+        type: type,
+        transferId: transferId.isEmpty ? null : transferId,
+      );
       _showLocal(
         id: transferId.hashCode,
-        title: title.isEmpty ? 'Transfert mis à jour' : title,
-        body: body.isEmpty ? 'Statut: $status' : body,
+        title: resolvedTitle,
+        body: resolvedBody,
         payload: transferId,
       );
       return;
     }
 
     if (type == 'WELCOME_BONUS') {
+      final resolvedTitle = title.isEmpty ? 'Bonus de bienvenue' : title;
+      final resolvedBody = body.isEmpty ? '20 000 XOF crédités' : body;
       onWelcomeBonus?.call();
+      onInboxPush?.call(title: resolvedTitle, body: resolvedBody, type: type);
       _showLocal(
         id: 'welcome'.hashCode,
-        title: title.isEmpty ? 'Bonus de bienvenue' : title,
-        body: body.isEmpty ? '20 000 XOF crédités' : body,
+        title: resolvedTitle,
+        body: resolvedBody,
         payload: 'WELCOME_BONUS',
       );
+      return;
     }
+
+    onInboxPush?.call(
+      title: title.isEmpty ? 'Notification' : title,
+      body: body,
+      type: type,
+      transferId: data['transferId']?.toString(),
+    );
   }
 
   void _onOpened(RemoteMessage message) {

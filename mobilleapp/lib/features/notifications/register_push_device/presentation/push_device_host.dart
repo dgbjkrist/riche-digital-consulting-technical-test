@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../../../app/ports.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
+import '../../list_inbox/presentation/notification_inbox_view_model.dart';
 import '../data/push_messaging_bind.dart';
 
 class PushDeviceHost extends ConsumerStatefulWidget {
@@ -52,6 +53,17 @@ class _PushDeviceHostState extends ConsumerState<PushDeviceHost> {
       onWelcomeBonus: () {
         ref.read(walletBalanceTickProvider.notifier).bump();
       },
+      onInboxPush:
+          ({required title, required body, required type, transferId}) {
+            ref
+                .read(notificationInboxProvider.notifier)
+                .add(
+                  title: title,
+                  body: body,
+                  type: type,
+                  transferId: transferId,
+                );
+          },
     );
 
     try {
