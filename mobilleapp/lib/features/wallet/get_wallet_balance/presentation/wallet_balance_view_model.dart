@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ports.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
 
 class WalletBalanceState {
@@ -65,7 +66,7 @@ class WalletBalanceViewModel extends Notifier<WalletBalanceState> {
   }
 
   Future<void> _hydrateFromCache() async {
-    final cached = await ref.read(sessionStoreProvider).readCachedBalance();
+    final cached = await ref.read(getWalletBalanceUseCaseProvider).readCache();
     if (cached == null) return;
     state = state.copyWith(
       balance: cached.balance,
@@ -77,51 +78,43 @@ class WalletBalanceViewModel extends Notifier<WalletBalanceState> {
   }
 
   Future<void> refresh() async {
-    // Keep showing the last known balance while refreshing (no flicker to "—").
     state = state.copyWith(loading: state.balance == null, clearError: true);
     try {
-      final dio = ref.read(dioClientProvider).dio;
-      final response = await dio.get<Map<String, dynamic>>('auth/me');
-      final data = response.data ?? const {};
-      final balance = (data['balance'] as num?)?.toInt() ?? 0;
-      final currency = data['currency'] as String? ?? 'XOF';
-      await ref
-          .read(sessionStoreProvider)
-          .saveCachedBalance(balance: balance, currency: currency);
+      final remote = await ref.read(getWalletBalanceUseCaseProvider).refresh();
       state = state.copyWith(
         loading: false,
-        balance: balance,
-        currency: currency,
+        balance: remote.balance,
+        currency: remote.currency,
         fromCache: false,
-        cachedAt: DateTime.now(),
+        cachedAt: remote.at,
       );
     } catch (e) {
-      // Offline: keep cached balance if any.
       if (state.balance != null) {
-        state = state.copyWith(
-          loading: false,
-          fromCache: true,
-          error: null,
-        );
+        state = state.copyWith(loading: false, fromCache: true, error: null);
       } else {
-        state = state.copyWith(loading: false, error: e.toString());
+        state = state.copyWith(loading: false, error: friendlyApiError(e));
       }
     }
   }
 
-  /// Optimistic local debit right after a transfer is accepted by the server.
   Future<void> applyLocalDebit(int amount) async {
     final current = state.balance;
     if (current == null) {
       await refresh();
       return;
     }
-    final next = (current - amount).clamp(0, 1 << 30);
-    await ref
-        .read(sessionStoreProvider)
-        .saveCachedBalance(balance: next, currency: state.currency);
-    state = state.copyWith(balance: next, fromCache: true);
-    // Confirm with server shortly after.
+    final next = await ref
+        .read(getWalletBalanceUseCaseProvider)
+        .applyLocalDebit(
+          currentBalance: current,
+          currency: state.currency,
+          amount: amount,
+        );
+    state = state.copyWith(
+      balance: next.balance,
+      fromCache: true,
+      cachedAt: next.at,
+    );
     await refresh();
   }
 }
