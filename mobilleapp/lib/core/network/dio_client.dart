@@ -28,10 +28,8 @@ class DioClient {
              BaseOptions(
                baseUrl: normalizeApiBaseUrl(AppConfig.current.apiBaseUrl),
                connectTimeout: const Duration(seconds: 15),
-               // 45s so SLOW_30S is observable instead of a client timeout.
-               receiveTimeout: Duration(
-                 seconds: AppConfig.current.enableSimulationLab ? 45 : 20,
-               ),
+               // 45s so Swagger SLOW_30S is observable instead of a client timeout.
+               receiveTimeout: const Duration(seconds: 45),
                headers: {'Content-Type': 'application/json'},
              ),
            ) {

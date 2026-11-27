@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/ports.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/copyable_id_tile.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
@@ -14,7 +13,6 @@ class ProfileView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(currentSessionProvider).session;
-    final showLab = AppConfig.current.enableSimulationLab;
 
     return SafeArea(
       child: ListView(
@@ -40,33 +38,19 @@ class ProfileView extends ConsumerWidget {
             value: session?.userId ?? '',
             tip: 'User ID copié',
           ),
-          if (showLab) ...[
-            const SizedBox(height: 8),
-            Card(
-              color: WalletColors.navy.withValues(alpha: 0.06),
-              child: const Padding(
-                padding: EdgeInsets.all(14),
-                child: Text(
-                  'Tip Swagger : ouvre un transfert → copie « ID serveur » → '
-                  'dans Swagger utilise PATCH /api/v1/dev/transfers/{id}/status '
-                  'avec body {"status":"COMPLETED"}.',
-                  style: TextStyle(height: 1.35),
-                ),
+          const SizedBox(height: 8),
+          Card(
+            color: WalletColors.navy.withValues(alpha: 0.06),
+            child: const Padding(
+              padding: EdgeInsets.all(14),
+              child: Text(
+                'Tip Swagger : simulation via POST /api/v1/dev/simulation/activate '
+                '(SLOW_30S, TIMEOUT, …). Pour un statut de transfert : copie '
+                '« ID serveur » → PATCH /api/v1/dev/transfers/{id}/status.',
+                style: TextStyle(height: 1.35),
               ),
             ),
-            const SizedBox(height: 12),
-            Card(
-              child: ListTile(
-                leading: const Icon(Icons.science_outlined),
-                title: const Text('Labo simulation'),
-                subtitle: const Text(
-                  'Activer SLOW_30S, ACCEPT_THEN_DISCONNECT, etc.',
-                ),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.push('/app/simulation-lab'),
-              ),
-            ),
-          ],
+          ),
           const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(

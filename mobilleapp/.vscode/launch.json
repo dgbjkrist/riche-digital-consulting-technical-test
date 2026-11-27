@@ -8,18 +8,16 @@
             "program": "lib/main_dev.dart",
             "toolArgs": [
                 "--dart-define=FLAVOR=dev",
-                "--dart-define=ENABLE_SIMULATION_LAB=true",
                 "--dart-define=API_BASE_URL=http://127.0.0.1:3001/api/v1"
             ]
         },
         {
-            "name": "Wallet demo (Render + lab)",
+            "name": "Wallet demo (Render)",
             "request": "launch",
             "type": "dart",
             "program": "lib/main.dart",
             "toolArgs": [
                 "--dart-define=FLAVOR=prod",
-                "--dart-define=ENABLE_SIMULATION_LAB=true",
                 "--dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1"
             ]
         },
