@@ -16,6 +16,7 @@ class SessionStore {
   static const _displayNameKey = 'wallet_display_name';
   static const _expiresInKey = 'wallet_expires_in';
   static const _pinHashKey = 'wallet_pin_hash';
+  static const _pinAttemptsKey = 'wallet_pin_failed_attempts';
   static const _lastActiveKey = 'wallet_last_active_at';
   static const _fcmTokenKey = 'wallet_fcm_token';
   static const _deviceIdKey = 'wallet_device_id';
@@ -77,6 +78,17 @@ class SessionStore {
 
   Future<void> clearPin() => _secure.delete(key: _pinHashKey);
 
+  Future<int> readPinFailedAttempts() async {
+    final raw = await _secure.read(key: _pinAttemptsKey);
+    return int.tryParse(raw ?? '') ?? 0;
+  }
+
+  Future<void> savePinFailedAttempts(int count) =>
+      _secure.write(key: _pinAttemptsKey, value: '$count');
+
+  Future<void> clearPinFailedAttempts() =>
+      _secure.delete(key: _pinAttemptsKey);
+
   Future<void> touchActivity() => _secure.write(
     key: _lastActiveKey,
     value: DateTime.now().toIso8601String(),
@@ -115,11 +127,15 @@ class SessionStore {
     await Future.wait([
       _secure.write(key: _balanceKey, value: '$balance'),
       _secure.write(key: _balanceCurrencyKey, value: currency),
-      _secure.write(key: _balanceAtKey, value: DateTime.now().toIso8601String()),
+      _secure.write(
+        key: _balanceAtKey,
+        value: DateTime.now().toIso8601String(),
+      ),
     ]);
   }
 
-  Future<({int balance, String currency, DateTime? at})?> readCachedBalance() async {
+  Future<({int balance, String currency, DateTime? at})?>
+  readCachedBalance() async {
     final raw = await _secure.read(key: _balanceKey);
     if (raw == null) return null;
     final balance = int.tryParse(raw);
@@ -141,5 +157,6 @@ class SessionStore {
     ]);
   }
 
-  static const inactivityMinutes = 30;
+  /// Kept for reference — lock timeout lives in [LocalLockService.inactivity].
+  static const inactivitySeconds = 10;
 }

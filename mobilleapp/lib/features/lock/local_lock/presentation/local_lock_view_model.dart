@@ -3,24 +3,39 @@ import 'package:local_auth/local_auth.dart';
 
 import '../../../../app/ports.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
+import '../domain/local_lock_service.dart';
+
+enum UnlockOutcome { success, failed, lockedOut }
 
 class LocalLockState {
-  const LocalLockState({this.hasPin = false, this.busy = false, this.error});
+  const LocalLockState({
+    this.hasPin = false,
+    this.busy = false,
+    this.error,
+    this.remainingAttempts = LocalLockService.maxPinAttempts,
+    this.forceReauth = false,
+  });
 
   final bool hasPin;
   final bool busy;
   final String? error;
+  final int remainingAttempts;
+  final bool forceReauth;
 
   LocalLockState copyWith({
     bool? hasPin,
     bool? busy,
     String? error,
     bool clearError = false,
+    int? remainingAttempts,
+    bool? forceReauth,
   }) {
     return LocalLockState(
       hasPin: hasPin ?? this.hasPin,
       busy: busy ?? this.busy,
       error: clearError ? null : (error ?? this.error),
+      remainingAttempts: remainingAttempts ?? this.remainingAttempts,
+      forceReauth: forceReauth ?? this.forceReauth,
     );
   }
 }
@@ -35,8 +50,10 @@ class LocalLockViewModel extends Notifier<LocalLockState> {
   }
 
   Future<void> _refresh() async {
-    final hasPin = await ref.read(localLockServiceProvider).hasPin();
-    state = state.copyWith(hasPin: hasPin);
+    final lock = ref.read(localLockServiceProvider);
+    final hasPin = await lock.hasPin();
+    final remaining = await lock.remainingAttempts();
+    state = state.copyWith(hasPin: hasPin, remainingAttempts: remaining);
   }
 
   Future<bool> setPin(String pin) async {
@@ -47,21 +64,55 @@ class LocalLockViewModel extends Notifier<LocalLockState> {
     await ref.read(localLockServiceProvider).setPin(pin);
     await ref.read(localLockServiceProvider).touch();
     ref.read(currentSessionProvider.notifier).setLocked(false);
-    state = state.copyWith(hasPin: true, clearError: true);
+    state = state.copyWith(
+      hasPin: true,
+      clearError: true,
+      remainingAttempts: LocalLockService.maxPinAttempts,
+      forceReauth: false,
+    );
     return true;
   }
 
-  Future<bool> unlockWithPin(String pin) async {
+  Future<UnlockOutcome> unlockWithPin(String pin) async {
     state = state.copyWith(busy: true, clearError: true);
-    final ok = await ref.read(localLockServiceProvider).verifyPin(pin);
-    if (!ok) {
-      state = state.copyWith(busy: false, error: 'PIN incorrect');
-      return false;
+    final result = await ref
+        .read(localLockServiceProvider)
+        .verifyPinWithPolicy(pin);
+
+    if (result.isSuccess) {
+      await ref.read(localLockServiceProvider).touch();
+      ref.read(currentSessionProvider.notifier).setLocked(false);
+      state = state.copyWith(
+        busy: false,
+        remainingAttempts: LocalLockService.maxPinAttempts,
+        forceReauth: false,
+      );
+      return UnlockOutcome.success;
     }
-    await ref.read(localLockServiceProvider).touch();
-    ref.read(currentSessionProvider.notifier).setLocked(false);
-    state = state.copyWith(busy: false);
-    return true;
+
+    if (result.isLockedOut) {
+      await ref.read(currentSessionProvider.notifier).logout();
+      state = state.copyWith(
+        busy: false,
+        forceReauth: true,
+        remainingAttempts: 0,
+        error:
+            'Trop de tentatives PIN (${LocalLockService.maxPinAttempts}). '
+            'Compte verrouillé — reconnectez-vous avec votre numéro.',
+      );
+      return UnlockOutcome.lockedOut;
+    }
+
+    state = state.copyWith(
+      busy: false,
+      remainingAttempts: result.remainingAttempts,
+      error:
+          'PIN incorrect. '
+          '${result.remainingAttempts} tentative'
+          '${result.remainingAttempts > 1 ? 's' : ''} restante'
+          '${result.remainingAttempts > 1 ? 's' : ''}.',
+    );
+    return UnlockOutcome.failed;
   }
 
   Future<bool> unlockWithBiometrics() async {
@@ -78,15 +129,18 @@ class LocalLockViewModel extends Notifier<LocalLockState> {
     }
   }
 
-  Future<bool> confirmForTransfer({String? pin}) async {
+  Future<UnlockOutcome> confirmForTransfer({String? pin}) async {
     if (pin != null) {
       return unlockWithPin(pin);
     }
-    return unlockWithBiometrics();
+    final ok = await unlockWithBiometrics();
+    return ok ? UnlockOutcome.success : UnlockOutcome.failed;
   }
 
   Future<void> checkInactivity() async {
-    final should = await ref.read(localLockServiceProvider).shouldLock();
+    final lock = ref.read(localLockServiceProvider);
+    if (!await lock.hasPin()) return;
+    final should = await lock.shouldLock();
     if (should) {
       ref.read(currentSessionProvider.notifier).setLocked(true);
     }

@@ -56,6 +56,7 @@ class SessionLedger extends ChangeNotifier implements SessionManager {
   Future<void> close({bool clearLocalAccountData = true}) async {
     await _store.clearSession();
     await _store.clearPin();
+    await _store.clearPinFailedAttempts();
     await _store.clearFcmToken();
     await _store.clearCachedBalance();
     if (clearLocalAccountData) {

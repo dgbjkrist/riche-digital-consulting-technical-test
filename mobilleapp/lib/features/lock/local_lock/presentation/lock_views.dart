@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../domain/local_lock_service.dart';
 import 'local_lock_view_model.dart';
 
 class SetupPinView extends ConsumerStatefulWidget {
@@ -125,6 +126,15 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
                 textAlign: TextAlign.center,
                 style: TextStyle(color: WalletColors.muted),
               ),
+              const SizedBox(height: 8),
+              Text(
+                '${state.remainingAttempts} tentative'
+                '${state.remainingAttempts > 1 ? 's' : ''} restante'
+                '${state.remainingAttempts > 1 ? 's' : ''} '
+                '(max ${LocalLockService.maxPinAttempts})',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: WalletColors.muted, fontSize: 13),
+              ),
               const SizedBox(height: 32),
               TextField(
                 controller: _pin,
@@ -141,12 +151,21 @@ class _UnlockViewState extends ConsumerState<UnlockView> {
               ],
               const Spacer(),
               ElevatedButton(
-                onPressed: () async {
-                  final ok = await ref
-                      .read(localLockProvider.notifier)
-                      .unlockWithPin(_pin.text);
-                  if (ok && context.mounted) context.go('/app/home');
-                },
+                onPressed: state.busy
+                    ? null
+                    : () async {
+                        final outcome = await ref
+                            .read(localLockProvider.notifier)
+                            .unlockWithPin(_pin.text);
+                        if (!context.mounted) return;
+                        if (outcome == UnlockOutcome.lockedOut) {
+                          context.go('/auth/phone');
+                          return;
+                        }
+                        if (outcome == UnlockOutcome.success) {
+                          context.go('/app/home');
+                        }
+                      },
                 child: const Text('Déverrouiller'),
               ),
               const SizedBox(height: 12),
@@ -213,12 +232,31 @@ class _ConfirmPinSheetState extends ConsumerState<ConfirmPinSheet> {
             decoration: const InputDecoration(labelText: 'PIN'),
           ),
           const SizedBox(height: 16),
+          Consumer(
+            builder: (context, ref, _) {
+              final lockState = ref.watch(localLockProvider);
+              if (lockState.error == null) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Text(
+                  lockState.error!,
+                  style: const TextStyle(color: WalletColors.danger),
+                ),
+              );
+            },
+          ),
           ElevatedButton(
             onPressed: () async {
-              final ok = await ref
+              final outcome = await ref
                   .read(localLockProvider.notifier)
                   .unlockWithPin(_pin.text);
-              if (context.mounted) Navigator.of(context).pop(ok);
+              if (!context.mounted) return;
+              if (outcome == UnlockOutcome.lockedOut) {
+                Navigator.of(context).pop(false);
+                context.go('/auth/phone');
+                return;
+              }
+              Navigator.of(context).pop(outcome == UnlockOutcome.success);
             },
             child: const Text('Confirmer'),
           ),
