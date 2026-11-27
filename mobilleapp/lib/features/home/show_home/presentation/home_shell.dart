@@ -48,17 +48,20 @@ class HomeShell extends ConsumerWidget {
                 ),
                 _TabItem(
                   selected: index == 1,
+                  label: 'History',
                   icon: Icons.receipt_long_rounded,
                   onTap: () => context.go('/app/history'),
                 ),
                 _TabItem(
                   selected: index == 2,
+                  label: 'Alerts',
                   icon: Icons.notifications_none_rounded,
                   badgeCount: unread,
                   onTap: () => context.go('/app/notifications'),
                 ),
                 _TabItem(
                   selected: index == 3,
+                  label: 'Profile',
                   asset: 'assets/icons/tab_settings.svg',
                   colorFilter: true,
                   onTap: () => context.go('/app/profile'),

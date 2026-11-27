@@ -8,7 +8,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../notifications/list_inbox/presentation/notification_inbox_view_model.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
 import '../../../transfers/list_transfer_history/presentation/transfer_history_view_model.dart';
-import '../../../transfers/shared/domain/transfer_status.dart';
+import '../../../transfers/shared/presentation/transfer_list_tile.dart';
 import '../../../wallet/get_wallet_balance/presentation/wallet_balance_view_model.dart';
 
 class HomeView extends ConsumerWidget {
@@ -123,44 +123,7 @@ class HomeView extends ConsumerWidget {
                             ),
                           )
                         else
-                          ...recent.map((t) {
-                            return Card(
-                              margin: const EdgeInsets.only(bottom: 10),
-                              child: ListTile(
-                                onTap: () => context.push(
-                                  '/transfers/${t.remoteId ?? t.id}',
-                                ),
-                                title: Text(
-                                  'Vers ${_maskPhone(t.recipientPhone)}',
-                                ),
-                                subtitle: Text(
-                                  DateFormat(
-                                    'd MMM yyyy · HH:mm',
-                                    'fr',
-                                  ).format(t.createdAt),
-                                ),
-                                trailing: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  crossAxisAlignment: CrossAxisAlignment.end,
-                                  children: [
-                                    Text(
-                                      t.amountLabel,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    Text(
-                                      t.status.labelFr,
-                                      style: TextStyle(
-                                        fontSize: 12,
-                                        color: _statusColor(t.status),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          }),
+                          ...recent.map((t) => TransferListTile(transfer: t)),
                       ],
                     ),
                   ),
@@ -185,20 +148,6 @@ class HomeView extends ConsumerWidget {
     if (digits.length < 4) return '••••  ••••  ••••  ••••';
     final last4 = digits.substring(digits.length - 4);
     return '••••  ••••  ••••  $last4';
-  }
-
-  String _maskPhone(String phone) {
-    if (phone.length < 6) return phone;
-    return '${phone.substring(0, 4)} XX XX ${phone.substring(phone.length - 2)}';
-  }
-
-  Color _statusColor(TransferStatus status) {
-    return switch (status) {
-      TransferStatus.completed => WalletColors.success,
-      TransferStatus.failed || TransferStatus.cancelled => WalletColors.danger,
-      TransferStatus.unknown => WalletColors.warning,
-      _ => WalletColors.muted,
-    };
   }
 }
 
@@ -321,10 +270,7 @@ class _WalletCard extends StatelessWidget {
                         const SizedBox(height: 4),
                         const Text(
                           'WalletApp Platinum',
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 13,
-                          ),
+                          style: TextStyle(color: Colors.white70, fontSize: 13),
                         ),
                         const SizedBox(height: 12),
                         Text(
@@ -394,10 +340,7 @@ class _WalletCard extends StatelessWidget {
 }
 
 class _ActionsGrid extends StatelessWidget {
-  const _ActionsGrid({
-    required this.onTransfer,
-    required this.onProfile,
-  });
+  const _ActionsGrid({required this.onTransfer, required this.onProfile});
 
   final VoidCallback onTransfer;
   final VoidCallback onProfile;

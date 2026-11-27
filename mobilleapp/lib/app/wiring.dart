@@ -6,17 +6,24 @@ import '../core/network/access_credentials.dart';
 import '../core/network/dio_client.dart';
 import '../core/network/link_status.dart';
 import '../features/auth/request_otp/data/remote_request_otp_repository.dart';
+import '../features/auth/request_otp/domain/request_otp_use_case.dart';
 import '../features/auth/verify_otp/data/remote_verify_otp_repository.dart';
+import '../features/auth/verify_otp/domain/verify_otp_use_case.dart';
 import '../features/lock/local_lock/domain/local_lock_service.dart';
 import '../features/notifications/register_push_device/data/remote_push_device_registry.dart';
 import '../features/session/current_session/data/session_ledger.dart';
+import '../features/session/logout/data/remote_logout_gateway.dart';
+import '../features/session/logout/domain/logout_use_case.dart';
 import '../features/session/shared/data/session_store.dart';
+import '../features/transfers/get_transfer_details/domain/get_transfer_details_use_case.dart';
 import '../features/transfers/list_transfer_history/domain/get_transfer_history_use_case.dart';
 import '../features/transfers/shared/data/local_transfer_data_source.dart';
 import '../features/transfers/shared/data/remote_transfer_data_source.dart';
 import '../features/transfers/shared/data/transfer_repository_impl.dart';
 import '../features/transfers/submit_transfer/domain/submit_transfer_use_case.dart';
 import '../features/transfers/synchronize_transfers/domain/transfer_sync_service.dart';
+import '../features/wallet/get_wallet_balance/data/remote_wallet_balance_repository.dart';
+import '../features/wallet/get_wallet_balance/domain/get_wallet_balance_use_case.dart';
 import 'ports.dart';
 
 /// Composition root — only startup mounts this frame.
@@ -129,8 +136,17 @@ class _WalletScopeState extends State<WalletScope> {
         requestOtpRepositoryProvider.overrideWithValue(
           RemoteRequestOtpRepository(dioClient.dio),
         ),
+        requestOtpUseCaseProvider.overrideWith(
+          (ref) => RequestOtpUseCase(ref.watch(requestOtpRepositoryProvider)),
+        ),
         verifyOtpRepositoryProvider.overrideWithValue(
           RemoteVerifyOtpRepository(dioClient.dio),
+        ),
+        verifyOtpUseCaseProvider.overrideWith(
+          (ref) => VerifyOtpUseCase(
+            repository: ref.watch(verifyOtpRepositoryProvider),
+            sessionManager: ledger,
+          ),
         ),
         transferRepositoryProvider.overrideWithValue(transfers),
         submitTransferUseCaseProvider.overrideWithValue(
@@ -138,6 +154,29 @@ class _WalletScopeState extends State<WalletScope> {
         ),
         getTransferHistoryUseCaseProvider.overrideWithValue(
           GetTransferHistoryUseCase(transfers),
+        ),
+        getTransferDetailsUseCaseProvider.overrideWithValue(
+          GetTransferDetailsUseCase(transfers),
+        ),
+        walletBalanceRepositoryProvider.overrideWithValue(
+          RemoteWalletBalanceRepository(
+            dio: dioClient.dio,
+            sessionStore: store,
+          ),
+        ),
+        getWalletBalanceUseCaseProvider.overrideWith(
+          (ref) => GetWalletBalanceUseCase(
+            ref.watch(walletBalanceRepositoryProvider),
+          ),
+        ),
+        logoutRemoteProvider.overrideWithValue(
+          RemoteLogoutGateway(dioClient.dio),
+        ),
+        logoutUseCaseProvider.overrideWith(
+          (ref) => LogoutUseCase(
+            remote: ref.watch(logoutRemoteProvider),
+            sessionManager: ledger,
+          ),
         ),
         transferSyncServiceProvider.overrideWith((ref) {
           final sync = TransferSyncService(
