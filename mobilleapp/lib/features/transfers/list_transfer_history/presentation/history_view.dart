@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../core/theme/app_theme.dart';
-import '../../shared/domain/transfer_status.dart';
+import '../../shared/presentation/transfer_list_tile.dart';
 import 'transfer_history_view_model.dart';
 
 class HistoryView extends ConsumerWidget {
@@ -78,25 +78,7 @@ class HistoryView extends ConsumerWidget {
               ),
             )
           else
-            ...state.transfers.map((t) {
-              return Card(
-                margin: const EdgeInsets.only(bottom: 10),
-                child: ListTile(
-                  onTap: () => context.push('/transfers/${t.remoteId ?? t.id}'),
-                  title: Text('Transfert vers ${_mask(t.recipientPhone)}'),
-                  subtitle: Text(t.status.labelFr),
-                  trailing: Text(
-                    t.amountLabel,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: t.status == TransferStatus.completed
-                          ? WalletColors.success
-                          : WalletColors.navy,
-                    ),
-                  ),
-                ),
-              );
-            }),
+            ...state.transfers.map((t) => TransferListTile(transfer: t)),
         ],
       ),
     );
@@ -122,10 +104,5 @@ class HistoryView extends ConsumerWidget {
       ),
       body: list,
     );
-  }
-
-  String _mask(String phone) {
-    if (phone.length < 8) return phone;
-    return '${phone.substring(0, 5)} XX XX ${phone.substring(phone.length - 2)}';
   }
 }

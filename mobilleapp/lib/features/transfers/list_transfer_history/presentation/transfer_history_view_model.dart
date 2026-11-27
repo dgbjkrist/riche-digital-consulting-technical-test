@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ports.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../../core/network/link_status.dart';
 import '../../shared/domain/transfer.dart';
 
@@ -49,16 +50,7 @@ class TransferHistoryViewModel extends Notifier<TransferHistoryState> {
 
   Future<void> load() async {
     final online = ref.read(linkStatusProvider).online;
-    // Always paint local first.
-    final local = await ref.read(transferRepositoryProvider).listLocalFirst();
-    final last = await ref.read(transferRepositoryProvider).lastSyncedAt();
-    state = state.copyWith(
-      loading: true,
-      transfers: local,
-      online: online,
-      lastSyncedAt: last,
-      clearError: true,
-    );
+    state = state.copyWith(loading: true, online: online, clearError: true);
 
     try {
       final snapshot = await ref
@@ -71,7 +63,11 @@ class TransferHistoryViewModel extends Notifier<TransferHistoryState> {
         lastSyncedAt: snapshot.lastSyncedAt,
       );
     } catch (error) {
-      state = state.copyWith(loading: false, error: '$error', online: false);
+      state = state.copyWith(
+        loading: false,
+        error: friendlyApiError(error),
+        online: false,
+      );
     }
   }
 }

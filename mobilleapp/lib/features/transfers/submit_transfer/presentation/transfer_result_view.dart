@@ -3,36 +3,32 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../app/ports.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/copyable_id_tile.dart';
+import '../../get_transfer_details/presentation/transfer_detail_view_model.dart';
 import '../../shared/domain/transfer.dart';
 import '../../shared/domain/transfer_status.dart';
-import '../../shared/presentation/transfer_status_poller.dart';
 import '../../shared/presentation/transfer_status_timeline.dart';
 import 'submit_transfer_view_model.dart';
 
-class TransferResultView extends ConsumerStatefulWidget {
+/// Thin result screen — live status comes from [transferDetailProvider] (MVVM).
+class TransferResultView extends ConsumerWidget {
   const TransferResultView({super.key});
 
   @override
-  ConsumerState<TransferResultView> createState() => _TransferResultViewState();
-}
-
-class _TransferResultViewState extends ConsumerState<TransferResultView> {
-  Transfer? _live;
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final initial = ref.watch(submitTransferProvider).result;
-    final transfer = _live ?? initial;
 
-    if (transfer == null) {
+    if (initial == null) {
       return Scaffold(
         appBar: AppBar(),
         body: const Center(child: Text('Aucun résultat')),
       );
     }
+
+    final pollId = initial.remoteId ?? initial.id;
+    final detail = ref.watch(transferDetailProvider(pollId));
+    final transfer = detail.transfer ?? initial;
 
     final isSuccessLook =
         transfer.status == TransferStatus.completed ||
@@ -51,19 +47,7 @@ class _TransferResultViewState extends ConsumerState<TransferResultView> {
           onPressed: () => context.go('/app/home'),
         ),
       ),
-      body: transfer.status.isTerminal
-          ? content
-          : TransferStatusPoller(
-              transferId: transfer.remoteId ?? transfer.id,
-              onUpdate: (updated) {
-                setState(() => _live = updated);
-                if (updated.status.isTerminal) {
-                  ref.read(transferHistoryTickProvider.notifier).bump();
-                  ref.read(walletBalanceTickProvider.notifier).bump();
-                }
-              },
-              child: content,
-            ),
+      body: content,
     );
   }
 }

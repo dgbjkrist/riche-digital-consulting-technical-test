@@ -2,77 +2,32 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
-import '../../../../app/ports.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/copyable_id_tile.dart';
-import '../../shared/domain/transfer.dart';
-import '../../shared/presentation/transfer_status_poller.dart';
 import '../../shared/presentation/transfer_status_timeline.dart';
+import 'transfer_detail_view_model.dart';
 
-class TransferDetailView extends ConsumerStatefulWidget {
+/// Thin view — load/poll/state live in [TransferDetailViewModel].
+class TransferDetailView extends ConsumerWidget {
   const TransferDetailView({super.key, required this.transferId});
 
   final String transferId;
 
   @override
-  ConsumerState<TransferDetailView> createState() => _TransferDetailViewState();
-}
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(transferDetailProvider(transferId));
+    final t = state.transfer;
+    final serverId = t?.remoteId ?? transferId;
 
-class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
-  Transfer? _transfer;
-  String? _error;
-  var _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
-
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
-    try {
-      final transfer = await ref
-          .read(transferRepositoryProvider)
-          .getById(widget.transferId);
-      setState(() {
-        _transfer = transfer;
-        _loading = false;
-      });
-    } catch (error) {
-      setState(() {
-        _error = '$error';
-        _loading = false;
-      });
-    }
-  }
-
-  void _onPolled(Transfer transfer) {
-    final previous = _transfer?.status;
-    setState(() => _transfer = transfer);
-    if (previous != transfer.status) {
-      ref.read(transferHistoryTickProvider.notifier).bump();
-      if (transfer.status.isTerminal) {
-        ref.read(walletBalanceTickProvider.notifier).bump();
-      }
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final t = _transfer;
-    final serverId = t?.remoteId ?? widget.transferId;
-    final body = _loading
+    final body = state.loading
         ? const Center(child: CircularProgressIndicator())
-        : _error != null
-        ? Center(child: Text(_error!))
+        : state.error != null
+        ? Center(child: Text(state.error!))
         : t == null
         ? const Center(child: Text('Transfert introuvable'))
         : RefreshIndicator(
-            onRefresh: _load,
+            onRefresh: () =>
+                ref.read(transferDetailProvider(transferId).notifier).load(),
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(20),
@@ -104,25 +59,7 @@ class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
                     ),
                   ),
                 const SizedBox(height: 12),
-                Card(
-                  color: WalletColors.navy.withValues(alpha: 0.06),
-                  child: const Padding(
-                    padding: EdgeInsets.all(14),
-                    child: Text(
-                      'Tip Swagger : copie l’ID serveur → '
-                      'PATCH /dev/transfers/{id}/status → COMPLETED. '
-                      'Le timeline se met à jour tout seul.',
-                      style: TextStyle(height: 1.35),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CopyableIdTile(
-                  label: 'ID serveur (Swagger)',
-                  value: serverId,
-                  tip: 'ID transfert copié — à coller dans Swagger {id}',
-                ),
-                CopyableIdTile(label: 'ID local', value: t.id),
+                CopyableIdTile(label: 'ID', value: serverId),
                 _tile('Bénéficiaire', t.recipientPhone),
                 _tile('Statut', t.status.labelFr),
                 _tile(
@@ -138,26 +75,22 @@ class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
             ),
           );
 
-    final shouldPoll = t != null && !t.status.isTerminal;
-
     return Scaffold(
       appBar: AppBar(
         title: const Text('Détail transfert'),
         actions: [
           IconButton(
             tooltip: 'Rafraîchir',
-            onPressed: _loading ? null : _load,
+            onPressed: state.loading
+                ? null
+                : () => ref
+                      .read(transferDetailProvider(transferId).notifier)
+                      .load(),
             icon: const Icon(Icons.refresh),
           ),
         ],
       ),
-      body: shouldPoll
-          ? TransferStatusPoller(
-              transferId: widget.transferId,
-              onUpdate: _onPolled,
-              child: body,
-            )
-          : body,
+      body: body,
     );
   }
 
