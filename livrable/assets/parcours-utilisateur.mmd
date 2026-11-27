@@ -1,0 +1,39 @@
+flowchart LR
+  subgraph A["Authentification"]
+    direction TB
+    A1[Ouverture] --> A2{Session?}
+    A2 -->|Non| A3[Tél + OTP]
+    A3 --> A4{OTP OK?}
+    A4 -->|Non| A3
+    A4 -->|Oui| A5[JWT + PIN setup]
+    A2 -->|Oui| A6{Lock?}
+    A6 -->|PIN| A7{PIN OK?}
+    A7 -->|5 échecs| A3
+    A7 -->|OK| A8[Home]
+    A6 -->|OK| A8
+    A5 --> A8
+  end
+
+  subgraph B["Envoi"]
+    direction TB
+    B1[Nouveau transfert] --> B2[Montant / destinataire]
+    B2 --> B3[PIN / bio]
+    B3 --> B4[UUID + Drift]
+    B4 --> B5[POST Nest]
+  end
+
+  subgraph C["Réseau et suivi"]
+    direction TB
+    C1{Réponse?}
+    C1 -->|Coupure| C2[UNKNOWN]
+    C2 --> C3[Retry même clé]
+    C3 --> C1
+    C1 -->|OK| C4[PENDING]
+    C4 --> C5[FCM + sync]
+    C5 --> C6{Final?}
+    C6 -->|COMPLETED| C7[Payé]
+    C6 -->|FAILED| C8[Échoué]
+  end
+
+  A8 --> B1
+  B5 --> C1

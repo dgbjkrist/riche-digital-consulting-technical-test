@@ -1,16 +1,23 @@
-# Dossier livrable — Test technique RDC
+# Dossier livrable
 
-| Fichier | Description |
+| Fichier | Rôle |
 | --- | --- |
-| [LIVRABLE.md](LIVRABLE.md) | Document principal (parcours, archi, stockage, défenses, limites, tests) |
-| [diagrammes.md](diagrammes.md) | Schémas Mermaid + images PNG pleine largeur |
-| [captures/README.md](captures/README.md) | Checklist captures / vidéo |
-| [pdf/LIVRABLE.pdf](pdf/LIVRABLE.pdf) | Version PDF du livrable |
-| [pdf/diagrammes.pdf](pdf/diagrammes.pdf) | Version PDF des diagrammes (non coupés) |
-| `assets/*.png` | Rendu raster des diagrammes (largeur large) |
+| [`pdf/LIVRABLE.pdf`](pdf/LIVRABLE.pdf) | **PDF à livrer** (ordre ci-dessous) |
+| [`LIVRABLE.md`](LIVRABLE.md) | Même contenu en Markdown |
+| [`pdf/ancien pdf.pdf`](pdf/ancien%20pdf.pdf) | Référence ancienne version |
+| [`exemple/`](exemple/) | Modèles de schémas |
 
-Régénérer les PDF :
+## Ordre du PDF
+
+1. Parcours utilisateur (compact, titre + schéma ensemble, ≤ 2 pages)  
+2. Architecture et gestion d’état *(ancien)*  
+3. Couches Clean Architecture MVVM *(nouveau)*  
+4. Gestion d’état Riverpod — transfert *(nouveau)*  
+5. Statuts de transfert *(ancien)*  
+6. Stockage Secure Storage + Drift *(nouveau, 1 page)*  
+7. Séquence envoi + explications détaillées 1–16 *(nouveau enrichi)*  
+8. Limites *(ancien + nouveau)*  
 
 ```bash
-./livrable/generate-pdfs.sh
+./generate-pdfs.sh
 ```

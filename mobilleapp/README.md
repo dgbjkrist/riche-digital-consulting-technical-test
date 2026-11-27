@@ -2,18 +2,12 @@
 
 Flutter wallet client — Clean Architecture / MVVM / Riverpod / vertical slices, offline-first transfers with Drift + idempotency keys, Dio refresh, fake-safe FCM.
 
-## Livrable (architecture, risques, diagrammes, captures)
+## Livrable
 
-Voir le dossier monorepo **[`../livrable/`](../livrable/)** :
+Voir **[`../livrable/`](../livrable/)** et le **[`../README.md`](../README.md)** racine (architecture, Riverpod, offline, alternatives).
 
-- [`../livrable/LIVRABLE.md`](../livrable/LIVRABLE.md) — défenses locale/serveur, **limite 5 PIN**, limites
-- [`../livrable/diagrammes.md`](../livrable/diagrammes.md) + PDF dans `../livrable/pdf/`
-- [`../livrable/captures/README.md`](../livrable/captures/README.md)
-
-### Sécurité locale (extrait)
-
-- PIN / biométrie après inactivité et **avant chaque transfert**
-- **5 tentatives PIN max** → session purgée → reconnexion OTP obligatoire
+- Parcours, couches MVVM, Riverpod (feature transfert), stockage, séquence expliquée  
+- PDF : `../livrable/pdf/`
 
 ## Run (dev)
 

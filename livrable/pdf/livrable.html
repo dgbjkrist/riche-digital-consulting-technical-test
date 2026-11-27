@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>Livrable RDC — WalletApp</title>
+<style>
+  @page { size: A4; margin: 12mm 11mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10pt; line-height: 1.35; color: #111; margin: 0;
+  }
+  h1 { font-size: 16pt; margin: 0 0 .35em; }
+  .meta { font-size: 9pt; color: #333; margin: 0 0 1em; }
+  h2 {
+    font-size: 12pt; margin: 0 0 .45em; padding-bottom: .15em;
+    border-bottom: 1px solid #ccc;
+    page-break-after: avoid;
+    break-after: avoid;
+  }
+  .section { margin: 0 0 1.1em; page-break-inside: auto; }
+  .keep {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  .figure { margin: 0 0 .35em; }
+  img.diagram {
+    display: block; width: 100%; height: auto;
+    max-width: 100%;
+  }
+  /* Parcours: tall diagram — shrink to fit ≤ ~2 pages with title */
+  img.parcours {
+    width: 100%;
+    max-width: 100%;
+    max-height: 230mm;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+  /* Stockage: force one page with title */
+  img.stockage {
+    width: 100%;
+    max-height: 160mm;
+    margin: 0 auto;
+    object-fit: contain;
+  }
+  img.medium {
+    max-height: 200mm;
+    object-fit: contain;
+    width: auto; max-width: 100%;
+    margin-left: auto;
+    margin-right: auto;
+    display: block;
+  }
+  .cap { font-size: 8.5pt; color: #444; margin: .25em 0 .5em; }
+  .note { font-size: 9pt; margin: .2em 0 .6em; }
+  table {
+    border-collapse: collapse; width: 100%;
+    margin: .4em 0 .8em; font-size: 8.5pt;
+  }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; vertical-align: top; }
+  th { background: #f4f6f8; text-align: left; }
+  ul { margin: .3em 0; padding-left: 1.15em; }
+  li { margin: .15em 0; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 8.5pt; }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Livrable — Test technique Rich Digital Consulting</h1>
+<p class="meta">
+  WalletApp (Flutter) + FinPay API (NestJS) ·
+  <code>https://rdc-technical-test-api.onrender.com</code>
+</p>
+
+<!-- 1. Parcours -->
+<section class="section">
+  <h2>1. Parcours utilisateur</h2>
+  <p class="note">
+    Auth OTP simulé → session → PIN → home → transfert (PIN, UUID, Drift, API) →
+    retry même clé si coupure → FCM → statut final.
+    Cinq PIN faux → purge locale → nouvel OTP.
+  </p>
+  <div class="figure">
+    <img class="diagram parcours" src="../assets/parcours-utilisateur.png" alt="Parcours utilisateur"/>
+  </div>
+</section>
+
+<!-- 2. Architecture et états (ancien) -->
+<section class="section">
+  <h2>2. Architecture et gestion d’état</h2>
+  <p class="note">
+    Vue d’ensemble : Presentation (Widgets + ViewModels Riverpod) → Domain (UseCases / ports) →
+    Data (Dio, Drift, Secure Storage, FCM) → NestJS / Postgres.
+  </p>
+  <div class="figure keep">
+    <img class="diagram medium" src="../assets/couches-etat.png" alt="Architecture et états"/>
+    <div class="cap">Figure — Architecture globale et flux d’état (ancien schéma)</div>
+  </div>
+</section>
+
+<!-- 3. Couches MVVM -->
+<section class="section page-break">
+  <h2>3. Couches Clean Architecture MVVM</h2>
+  <p class="note">
+    Feature <strong>transfert</strong> : <code>TransferFormView</code> +
+    <code>SubmitTransferViewModel</code> → <code>SubmitTransferUseCase</code> →
+    port <code>TransferRepository</code> → <code>TransferRepositoryImpl</code>
+    (Dio + Drift). Domain indépendant de Flutter/HTTP.
+  </p>
+  <div class="figure keep">
+    <img class="diagram medium" src="../assets/couches-mvvm.png" alt="Couches MVVM"/>
+  </div>
+</section>
+
+<!-- 4. Riverpod -->
+<section class="section page-break">
+  <h2>4. Gestion d’état Riverpod (transfert)</h2>
+  <p class="note">
+    <code>ref.read(submitTransferProvider.notifier).submit()</code> déclenche le ViewModel ;
+    <code>ref.watch</code> reconstruit l’UI (<code>busy</code> / <code>error</code> / <code>result</code>).
+    Le repository écrit d’abord en Drift, puis appelle Nest avec <code>Idempotency-Key</code>.
+  </p>
+  <div class="figure keep">
+    <img class="diagram medium" src="../assets/gestion-etat-riverpod.png" alt="Riverpod transfert"/>
+  </div>
+</section>
+
+<!-- 5. Statuts (ancien) -->
+<section class="section page-break">
+  <h2>5. Statuts de transfert</h2>
+  <p class="note">
+    Client : <code>queued</code> → <code>submitting</code> → <code>unknown</code> (ou <code>failed</code>).
+    Serveur : <code>pending</code> → <code>processing</code> → <code>completed</code> / <code>failed</code> / <code>cancelled</code>.
+  </p>
+  <div class="figure keep">
+    <img class="diagram medium" src="../assets/statuts-transfert.png" alt="Statuts"/>
+  </div>
+</section>
+
+<!-- 6. Stockage -->
+<section class="section page-break">
+  <h2>6. Stockage (Secure Storage + Drift)</h2>
+  <p class="note">
+    <strong>Secure Storage</strong> : tokens, PIN hash, tentatives, deviceId, FCM, solde cache
+    (pas d’OTP). <strong>Drift SQLite</strong> : intents de transfert + <code>idempotencyKey</code> + sync meta.
+  </p>
+  <div class="figure keep">
+    <img class="diagram stockage" src="../assets/stockage.png" alt="Stockage"/>
+  </div>
+</section>
+
+<!-- 7. Séquence enrichie -->
+<section class="section page-break">
+  <h2>7. Séquence envoi — coupure &amp; redémarrage</h2>
+  <div class="figure">
+    <img class="diagram medium" src="../assets/sequence-envoi.png" alt="Séquence"/>
+    <div class="cap">Figure — Envoi offline-first, coupure, redémarrage, retry idempotent, FCM</div>
+  </div>
+
+  <h3 style="font-size:10.5pt;page-break-after:avoid;">Légende détaillée des étapes</h3>
+  <table>
+    <tr><th>#</th><th>Échange</th><th>Explication</th></tr>
+    <tr>
+      <td>1</td><td>Client → App</td>
+      <td>Confirmation du transfert. Le PIN ou la biométrie est exigé <em>avant</em> tout appel réseau : un appareil déverrouillé ne suffit pas pour envoyer de l’argent.</td>
+    </tr>
+    <tr>
+      <td>2</td><td>App → Drift</td>
+      <td>Création d’un <strong>intent local</strong> + génération d’une <strong>Idempotency-Key</strong> (UUID). La mutation est mémorisée même si le réseau tombe immédiatement après.</td>
+    </tr>
+    <tr>
+      <td>3</td><td>App → Nest</td>
+      <td><code>POST /api/v1/transfers</code> avec le header <code>Idempotency-Key</code>. C’est la tentative d’enregistrement officiel côté serveur.</td>
+    </tr>
+    <tr>
+      <td>4</td><td>Nest → Postgres</td>
+      <td>Le serveur peut déjà avoir persisté le transfert (scénario <code>ACCEPT_THEN_DISCONNECT</code> : accepté en base puis socket coupée).</td>
+    </tr>
+    <tr>
+      <td>5</td><td>Nest ✖ App</td>
+      <td><strong>Coupure / timeout</strong> : l’app ne reçoit pas de réponse HTTP exploitable (réseau, kill app, simulation Nest).</td>
+    </tr>
+    <tr>
+      <td>6</td><td>App → Drift</td>
+      <td>Statut local <code>unknown</code>. <strong>La clé d’idempotence n’est jamais régénérée</strong> — condition pour un retry sûr.</td>
+    </tr>
+    <tr>
+      <td>7</td><td>Client → App</td>
+      <td>Redémarrage du téléphone ou simple réouverture de l’application.</td>
+    </tr>
+    <tr>
+      <td>8</td><td>App → local</td>
+      <td>Relecture de la session (Secure Storage) et des intents <code>queued</code> / <code>unknown</code> (Drift). Le <code>TransferSyncService</code> reprend le travail.</td>
+    </tr>
+    <tr>
+      <td>9</td><td>App → Nest</td>
+      <td>Nouveau <code>POST</code> avec la <strong>même</strong> <code>Idempotency-Key</code>.</td>
+    </tr>
+    <tr>
+      <td>10</td><td>Nest → Postgres</td>
+      <td>Contrainte <code>UNIQUE (senderId, idempotencyKey)</code> : le serveur retrouve le transfert déjà créé (pas de second débit).</td>
+    </tr>
+    <tr>
+      <td>11</td><td>Nest → App</td>
+      <td>Réponse 200 avec le <strong>même</strong> <code>transferId</code> (idempotence réussie).</td>
+    </tr>
+    <tr>
+      <td>12</td><td>App → Drift</td>
+      <td>Upsert <code>remoteId</code> + statut serveur ; l’historique local redevient cohérent.</td>
+    </tr>
+    <tr>
+      <td>13</td><td>Nest → Postgres</td>
+      <td>Passage à <code>COMPLETED</code> (simulation / back-office : <code>PATCH /dev/transfers/:id/status</code> ou script <code>transfer:status</code>).</td>
+    </tr>
+    <tr>
+      <td>14</td><td>Nest → FCM</td>
+      <td>Push <code>TRANSFER_STATUS_CHANGED</code> vers les devices enregistrés.</td>
+    </tr>
+    <tr>
+      <td>15</td><td>FCM → App</td>
+      <td>Notification reçue (app ouverte → notif locale ; fond / tuée → tray système).</td>
+    </tr>
+    <tr>
+      <td>16</td><td>Client → App</td>
+      <td>Tap sur la notification → deep link <code>/transfers/:id</code> pour ouvrir le détail du transfert.</td>
+    </tr>
+  </table>
+  <p class="note">
+    <strong>Idée clé :</strong> la combinaison intent Drift + même <code>Idempotency-Key</code> + UNIQUE serveur
+    garantit qu’une coupure puis un retry <em>ne crée pas deux transferts</em>.
+  </p>
+</section>
+
+<!-- 8. Limites -->
+<section class="section page-break">
+  <h2>8. Limites connues</h2>
+  <ul>
+    <li>Pas d’UI « déconnecter tous les appareils » (<code>logout-all</code> API prête). En cas de téléphone perdu/volé : PIN/bio (5 essais → purge session), TTL JWT, rotation du refresh, révocation serveur.</li>
+    <li>Biométrie échouée n’incrémente pas le compteur PIN (seul un PIN faux compte).</li>
+    <li>Inbox notifications en mémoire seulement (pas Drift).</li>
+    <li>Couverture E2E widget / Nest limitée ; preuves critiques en unitaires (idempotence, 5 PIN, fingerprint).</li>
+    <li>Free Render / FCM / Postgres : adapté à la démo, pas de SLA (cold start possible).</li>
+    <li>Captures / vidéo appareil à fournir dans <code>livrable/captures/</code> (les maquettes Figma ≠ preuves d’exécution).</li>
+    <li><code>shared_preferences</code> déclaré mais inutilisé.</li>
+  </ul>
+</section>
+
+</body>
+</html>

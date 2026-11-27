@@ -1,0 +1,24 @@
+flowchart TB
+  User["Utilisateur confirme le transfert\n+ PIN / biométrie"]
+  Page["TransferFormView"]
+  Provider["submitTransferProvider\nNotifierProvider"]
+  VM["SubmitTransferViewModel"]
+  State["SubmitTransferState\nbusy / error / result"]
+  UIUpdate["Mise à jour de l'interface\nref.watch → rebuild"]
+  UC["SubmitTransferUseCase"]
+  Repo["TransferRepositoryImpl"]
+  Local[("Drift SQLite")]
+  API[("NestJS API")]
+
+  User --> Page
+  Page -->|"ref.read(...).submit()"| Provider
+  Provider --> VM
+  VM --> State
+  State --> UIUpdate
+  UIUpdate --> Page
+  VM -->|"call(recipient, amount)"| UC
+  UC --> Repo
+  Repo -->|"1. upsert intent"| Local
+  Repo -->|"2. POST + Idempotency-Key"| API
+  Repo -->|"3. upsert statut"| Local
+  Repo -->|"TransferSubmitResult"| VM

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>Diagrammes WalletApp</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  h1 { font-size: 16pt; }
+  h2 { font-size: 12pt; page-break-before: always; }
+  h2.first { page-break-before: avoid; }
+  img { width: 100%; height: auto; page-break-inside: avoid; }
+  .cap { font-size: 9.5pt; color: #444; margin: .4em 0 0; }
+</style>
+</head>
+<body>
+<h1>Diagrammes — WalletApp / FinPay</h1>
+<h2 class="first">Parcours utilisateur</h2>
+<img src="../assets/parcours-utilisateur.png" alt="Parcours"/><div class="cap">Auth → transfert → FCM</div>
+<h2>Couches MVVM</h2>
+<img src="../assets/couches-mvvm.png" alt="Couches"/><div class="cap">Clean Architecture</div>
+<h2>Riverpod — transfert</h2>
+<img src="../assets/gestion-etat-riverpod.png" alt="Riverpod"/><div class="cap">NotifierProvider</div>
+<h2>Stockage</h2>
+<img src="../assets/stockage.png" alt="Stockage"/><div class="cap">Secure Storage + Drift</div>
+<h2>Séquence coupure</h2>
+<img src="../assets/sequence-envoi.png" alt="Séquence"/><div class="cap">Étapes 1–16</div>
+<h2>Statuts</h2>
+<img src="../assets/statuts-transfert.png" alt="Statuts"/><div class="cap">Cycle de vie</div>
+</body>
+</html>

@@ -1,0 +1,22 @@
+flowchart LR
+  App[WalletApp]
+
+  subgraph Secure["Secure Storage — secrets"]
+    direction TB
+    T[Tokens access/refresh]
+    P[PIN hash + tentatives]
+    D[deviceId / FCM / solde cache]
+  end
+
+  subgraph Drift["Drift SQLite — métier offline"]
+    direction TB
+    I[TransferIntents + idempotencyKey]
+    S[SyncMeta last_synced_at]
+  end
+
+  Nest[("NestJS API")]
+
+  App --> Secure
+  App --> Drift
+  Drift <-->|sync / POST| Nest
+  Secure -.->|Bearer Dio| Nest
