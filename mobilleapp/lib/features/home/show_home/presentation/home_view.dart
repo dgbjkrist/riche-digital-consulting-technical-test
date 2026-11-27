@@ -259,19 +259,6 @@ class _WalletCard extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          holderName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'WalletApp Platinum',
-                          style: TextStyle(color: Colors.white70, fontSize: 13),
-                        ),
                         const SizedBox(height: 12),
                         Text(
                           maskedNumber,

@@ -7,6 +7,8 @@
 
 ## 1. Parcours utilisateur
 
+**Document illustré (captures UI) :** [`parcours-utilisateur.md`](parcours-utilisateur.md) · **PDF :** [`../mobilleapp/docs/parcours-utilisateur.pdf`](../mobilleapp/docs/parcours-utilisateur.pdf) · **dossier images :** [`captures/`](captures/)
+
 ![Parcours](assets/parcours-utilisateur.png)
 
 Auth OTP → session → PIN → home → transfert (PIN, UUID, Drift, API) → retry même clé si coupure → FCM → statut final.  

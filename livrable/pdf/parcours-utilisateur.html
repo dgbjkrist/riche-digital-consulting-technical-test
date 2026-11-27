@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<title>Parcours utilisateur — WalletApp</title>
+<style>
+  @page { size: A4; margin: 12mm 11mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 10pt; line-height: 1.4; color: #111; margin: 0;
+  }
+  h1 { font-size: 18pt; margin: 0 0 .3em; color: #1C1C7A; }
+  h2 {
+    font-size: 12.5pt; margin: 1.1em 0 .4em; padding-bottom: .15em;
+    border-bottom: 1px solid #ddd; color: #1C1C7A;
+    page-break-after: avoid;
+  }
+  .meta { font-size: 9pt; color: #444; margin: 0 0 1em; }
+  .note { font-size: 9.5pt; margin: .2em 0 .5em; }
+  ul { margin: .25em 0 .6em; padding-left: 1.2em; }
+  li { margin: .12em 0; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: 8.5pt; }
+  table {
+    border-collapse: collapse; width: 100%;
+    margin: .4em 0 .9em; font-size: 8.5pt;
+  }
+  th, td { border: 1px solid #ccc; padding: 4px 6px; vertical-align: top; }
+  th { background: #f4f6f8; text-align: left; }
+  .flow {
+    display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    font-size: 9pt; margin: .5em 0 1em; color: #333;
+  }
+  .flow span.step {
+    background: #3629B7; color: #fff; padding: 4px 8px;
+    border-radius: 999px; font-weight: 600; font-size: 8.5pt;
+  }
+  .flow span.arrow { color: #8A90A2; }
+  .shot {
+    page-break-inside: avoid;
+    break-inside: avoid;
+    margin: 0 0 1.1em;
+  }
+  .shot img {
+    display: block;
+    width: 52%;
+    max-width: 260px;
+    height: auto;
+    margin: .4em auto .35em;
+    border: 1px solid #e6e8f0;
+    border-radius: 18px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.08);
+  }
+  .cap { font-size: 8.5pt; color: #555; text-align: center; margin: 0 0 .3em; }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+  }
+  .grid .shot img {
+    width: 78%;
+    max-width: 220px;
+  }
+  .page-break { page-break-before: always; }
+</style>
+</head>
+<body>
+
+<h1>Parcours utilisateur — WalletApp</h1>
+<p class="meta">
+  Création de compte → transfert · API
+  <code>https://rdc-technical-test-api.onrender.com</code><br/>
+  Captures UI Flutter · Clean Architecture + MVVM
+</p>
+
+<p class="note">
+  Flux démontré : téléphone → OTP → PIN → home → formulaire transfert →
+  confirmation PIN → résultat → historique → verrouillage.
+</p>
+
+<div class="flow">
+  <span class="step">Téléphone</span><span class="arrow">→</span>
+  <span class="step">OTP</span><span class="arrow">→</span>
+  <span class="step">PIN</span><span class="arrow">→</span>
+  <span class="step">Home</span><span class="arrow">→</span>
+  <span class="step">Transfert</span><span class="arrow">→</span>
+  <span class="step">Confirm PIN</span><span class="arrow">→</span>
+  <span class="step">Résultat</span><span class="arrow">→</span>
+  <span class="step">Historique</span>
+</div>
+
+<table>
+  <thead>
+    <tr><th>#</th><th>Écran</th><th>Rôle</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>1</td><td>Téléphone</td><td>Inscription / connexion</td></tr>
+    <tr><td>2</td><td>OTP</td><td>Vérification + JWT</td></tr>
+    <tr><td>3</td><td>PIN setup</td><td>Verrouillage local</td></tr>
+    <tr><td>4</td><td>Home</td><td>Solde + activité</td></tr>
+    <tr><td>5</td><td>Formulaire</td><td>Nouveau transfert</td></tr>
+    <tr><td>6</td><td>Confirm PIN</td><td>Autorisation financière</td></tr>
+    <tr><td>7</td><td>Résultat</td><td>Succès + idempotence</td></tr>
+    <tr><td>8</td><td>Historique</td><td>Offline-first</td></tr>
+    <tr><td>9</td><td>Lock</td><td>Retour arrière-plan</td></tr>
+  </tbody>
+</table>
+
+<div class="page-break"></div>
+
+<h2>1 — Téléphone</h2>
+<div class="shot">
+  <p class="note">Saisie du numéro (`+225…` / `07…`). Envoi OTP via <code>RequestOtpUseCase</code>.</p>
+  <img src="../captures/01-phone.png" alt="Écran téléphone"/>
+  <p class="cap">01-phone.png — Connexion / inscription</p>
+</div>
+
+<h2>2 — Vérification OTP</h2>
+<div class="shot">
+  <p class="note"><code>VerifyOtpUseCase</code> adopte la session (access + refresh). Code de test visible en démo.</p>
+  <img src="../captures/02-otp.png" alt="Écran OTP"/>
+  <p class="cap">02-otp.png — Vérification</p>
+</div>
+
+<div class="page-break"></div>
+
+<h2>3 — Création PIN</h2>
+<div class="shot">
+  <p class="note">Même AppBar indigo. PIN hashé en Secure Storage (max 5 tentatives).</p>
+  <img src="../captures/03-pin-setup.png" alt="Création PIN"/>
+  <p class="cap">03-pin-setup.png — Sécurisation locale</p>
+</div>
+
+<h2>4 — Home</h2>
+<div class="shot">
+  <p class="note">Solde (<code>GetWalletBalanceUseCase</code>), actions, activité récente (<code>TransferListTile</code>).</p>
+  <img src="../captures/04-home.png" alt="Home"/>
+  <p class="cap">04-home.png — Accueil</p>
+</div>
+
+<div class="page-break"></div>
+
+<h2>5 — Formulaire de transfert</h2>
+<div class="shot">
+  <p class="note">Hors bottom tabs. Destinataire, montant, confirmation. PIN requis avant envoi.</p>
+  <img src="../captures/05-transfer-form.png" alt="Formulaire transfert"/>
+  <p class="cap">05-transfer-form.png — Nouveau transfert</p>
+</div>
+
+<h2>6 — Confirmation PIN</h2>
+<div class="shot">
+  <p class="note">Autorisation financière. 5 échecs → purge session → retour OTP.</p>
+  <img src="../captures/06-transfer-pin.png" alt="Confirm PIN"/>
+  <p class="cap">06-transfer-pin.png — Confirm transfert</p>
+</div>
+
+<div class="page-break"></div>
+
+<h2>7 — Résultat</h2>
+<div class="shot">
+  <p class="note">Intent Drift + <code>Idempotency-Key</code>, suivi statut via <code>GetTransferDetailsUseCase</code>.</p>
+  <img src="../captures/07-transfer-result.png" alt="Résultat transfert"/>
+  <p class="cap">07-transfer-result.png — Transfer successful</p>
+</div>
+
+<h2>8 — Historique</h2>
+<div class="shot">
+  <p class="note">Même composant de liste que le Home. Bandeau hors-ligne + sync retryable.</p>
+  <img src="../captures/08-history.png" alt="Historique"/>
+  <p class="cap">08-history.png — Historique offline</p>
+</div>
+
+<div class="page-break"></div>
+
+<h2>9 — Verrouillage</h2>
+<div class="shot">
+  <p class="note">Après ~10 s en arrière-plan / kill : PIN ou biométrie.</p>
+  <img src="../captures/09-lock.png" alt="Lock"/>
+  <p class="cap">09-lock.png — Application verrouillée</p>
+</div>
+
+<h2>Points techniques couverts</h2>
+<table>
+  <thead>
+    <tr><th>Besoin brief</th><th>Étapes</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Auth OTP + session JWT</td><td>1–2</td></tr>
+    <tr><td>PIN local + lockout</td><td>3, 6, 9</td></tr>
+    <tr><td>Transfert + idempotence</td><td>5–7</td></tr>
+    <tr><td>Offline / sync</td><td>8</td></tr>
+    <tr><td>Push FCM → statut</td><td>Inbox + deep link détail</td></tr>
+    <tr><td>Clean Archi + MVVM</td><td>View → VM → UseCase → port</td></tr>
+  </tbody>
+</table>
+
+</body>
+</html>

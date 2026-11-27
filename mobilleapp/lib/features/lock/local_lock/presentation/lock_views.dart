@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/indigo_rounded_scaffold.dart';
 import '../domain/local_lock_service.dart';
 import 'local_lock_view_model.dart';
 
@@ -27,58 +28,83 @@ class _SetupPinViewState extends ConsumerState<SetupPinView> {
   @override
   Widget build(BuildContext context) {
     final state = ref.watch(localLockProvider);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Créer un code PIN')),
-      body: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Ce code protège l\'application et confirme les transferts.',
-              style: TextStyle(color: WalletColors.muted),
+
+    return IndigoRoundedScaffold(
+      header: const Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Créer un code PIN',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
             ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _pin,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'PIN'),
-            ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: _confirm,
-              obscureText: true,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Confirmer le PIN'),
-            ),
-            if (state.error != null) ...[
-              const SizedBox(height: 12),
-              Text(
-                state.error!,
-                style: const TextStyle(color: WalletColors.danger),
-              ),
-            ],
-            const Spacer(),
-            ElevatedButton(
-              onPressed: () async {
-                if (_pin.text != _confirm.text) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text('Les PIN ne correspondent pas'),
+          ),
+          SizedBox(height: 6),
+          Text(
+            'Sécurisez votre application',
+            style: TextStyle(color: Colors.white70, fontSize: 14),
+          ),
+        ],
+      ),
+      body: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'Ce code protège l\'application et confirme les transferts.',
+                    style: TextStyle(color: WalletColors.muted),
+                  ),
+                  const SizedBox(height: 24),
+                  TextField(
+                    controller: _pin,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'PIN'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirm,
+                    obscureText: true,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      labelText: 'Confirmer le PIN',
                     ),
-                  );
-                  return;
-                }
-                final ok = await ref
-                    .read(localLockProvider.notifier)
-                    .setPin(_pin.text);
-                if (ok && context.mounted) context.go('/app/home');
-              },
-              child: const Text('Enregistrer'),
+                  ),
+                  if (state.error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      state.error!,
+                      style: const TextStyle(color: WalletColors.danger),
+                    ),
+                  ],
+                ],
+              ),
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () async {
+              if (_pin.text != _confirm.text) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Les PIN ne correspondent pas')),
+                );
+                return;
+              }
+              final ok = await ref
+                  .read(localLockProvider.notifier)
+                  .setPin(_pin.text);
+              if (ok && context.mounted) context.go('/app/home');
+            },
+            child: const Text('Enregistrer'),
+          ),
+        ],
       ),
     );
   }

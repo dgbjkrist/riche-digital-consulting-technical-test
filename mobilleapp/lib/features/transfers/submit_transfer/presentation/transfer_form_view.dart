@@ -130,96 +130,103 @@ class _TransferFormViewState extends ConsumerState<TransferFormView> {
             ],
           ),
           const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: WalletColors.card,
-              borderRadius: BorderRadius.circular(16),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.04),
-                  blurRadius: 16,
-                  offset: const Offset(0, 6),
-                ),
-              ],
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _recipientController,
-                  keyboardType: TextInputType.phone,
-                  decoration: const InputDecoration(
-                    hintText: 'Bénéficiaire (ex: 07 00 00 00 00)',
+          Material(
+            color: WalletColors.card,
+            elevation: 0,
+            shadowColor: Colors.black.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.04),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
                   ),
-                  onChanged: (v) {
-                    ref.read(submitTransferProvider.notifier).setRecipient(v);
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _noteController,
-                  decoration: const InputDecoration(
-                    hintText: 'Motif (optionnel)',
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextField(
+                    controller: _recipientController,
+                    keyboardType: TextInputType.phone,
+                    decoration: const InputDecoration(
+                      hintText: 'Bénéficiaire (ex: 07 00 00 00 00)',
+                    ),
+                    onChanged: (v) {
+                      ref.read(submitTransferProvider.notifier).setRecipient(v);
+                      setState(() {});
+                    },
                   ),
-                  onChanged: ref
-                      .read(submitTransferProvider.notifier)
-                      .setDescription,
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _amountController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(hintText: 'Montant (XOF)'),
-                  onChanged: (v) {
-                    ref.read(submitTransferProvider.notifier).setAmount(v);
-                    setState(() {});
-                  },
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Available balance : $balanceLabel',
-                  style: const TextStyle(
-                    color: WalletColors.link,
-                    fontWeight: FontWeight.w500,
-                    fontSize: 13,
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _noteController,
+                    decoration: const InputDecoration(
+                      hintText: 'Motif (optionnel)',
+                    ),
+                    onChanged: ref
+                        .read(submitTransferProvider.notifier)
+                        .setDescription,
                   ),
-                ),
-                if (_amountController.text.trim().isNotEmpty) ...[
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _amountController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      hintText: 'Montant (XOF)',
+                    ),
+                    onChanged: (v) {
+                      ref.read(submitTransferProvider.notifier).setAmount(v);
+                      setState(() {});
+                    },
+                  ),
+                  const SizedBox(height: 8),
                   Text(
-                    _amountInWords(_amountController.text),
+                    'Available balance : $balanceLabel',
                     style: const TextStyle(
-                      color: WalletColors.muted,
+                      color: WalletColors.link,
                       fontWeight: FontWeight.w500,
                       fontSize: 13,
                     ),
                   ),
+                  if (_amountController.text.trim().isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _amountInWords(_amountController.text),
+                      style: const TextStyle(
+                        color: WalletColors.muted,
+                        fontWeight: FontWeight.w500,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _confirmController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(
+                      hintText: 'Confirmer le montant',
+                    ),
+                    onChanged: (_) => setState(() {}),
+                  ),
+                  const SizedBox(height: 8),
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    activeColor: WalletColors.primary,
+                    value: _saveBeneficiary,
+                    onChanged: (v) =>
+                        setState(() => _saveBeneficiary = v ?? false),
+                    title: const Text(
+                      'Save to directory of beneficiary',
+                      style: TextStyle(fontSize: 14),
+                    ),
+                  ),
                 ],
-                const SizedBox(height: 12),
-                TextField(
-                  controller: _confirmController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                    hintText: 'Confirmer le montant',
-                  ),
-                  onChanged: (_) => setState(() {}),
-                ),
-                const SizedBox(height: 8),
-                CheckboxListTile(
-                  contentPadding: EdgeInsets.zero,
-                  controlAffinity: ListTileControlAffinity.leading,
-                  activeColor: WalletColors.primary,
-                  value: _saveBeneficiary,
-                  onChanged: (v) =>
-                      setState(() => _saveBeneficiary = v ?? false),
-                  title: const Text(
-                    'Save to directory of beneficiary',
-                    style: TextStyle(fontSize: 14),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           if (state.error != null) ...[
