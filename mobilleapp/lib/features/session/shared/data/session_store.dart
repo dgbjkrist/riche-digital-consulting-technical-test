@@ -1,6 +1,5 @@
-import 'dart:convert';
-
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:uuid/uuid.dart';
 
 import '../domain/signed_in_session.dart';
 
@@ -20,6 +19,9 @@ class SessionStore {
   static const _lastActiveKey = 'wallet_last_active_at';
   static const _fcmTokenKey = 'wallet_fcm_token';
   static const _deviceIdKey = 'wallet_device_id';
+  static const _balanceKey = 'wallet_cached_balance';
+  static const _balanceCurrencyKey = 'wallet_cached_currency';
+  static const _balanceAtKey = 'wallet_cached_balance_at';
 
   static Future<SessionStore> open() async {
     return SessionStore(const FlutterSecureStorage());
@@ -94,12 +96,49 @@ class SessionStore {
 
   Future<String> deviceId() async {
     final existing = await _secure.read(key: _deviceIdKey);
-    if (existing != null && existing.isNotEmpty) return existing;
-    final created = base64UrlEncode(
-      utf8.encode('${DateTime.now().microsecondsSinceEpoch}'),
-    );
+    // Prefer a real UUID (API accepts any string, but UUID is stable & valid).
+    if (existing != null && existing.isNotEmpty) {
+      final uuidLike = RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+      );
+      if (uuidLike.hasMatch(existing)) return existing;
+    }
+    final created = const Uuid().v4();
     await _secure.write(key: _deviceIdKey, value: created);
     return created;
+  }
+
+  Future<void> saveCachedBalance({
+    required int balance,
+    required String currency,
+  }) async {
+    await Future.wait([
+      _secure.write(key: _balanceKey, value: '$balance'),
+      _secure.write(key: _balanceCurrencyKey, value: currency),
+      _secure.write(key: _balanceAtKey, value: DateTime.now().toIso8601String()),
+    ]);
+  }
+
+  Future<({int balance, String currency, DateTime? at})?> readCachedBalance() async {
+    final raw = await _secure.read(key: _balanceKey);
+    if (raw == null) return null;
+    final balance = int.tryParse(raw);
+    if (balance == null) return null;
+    final currency = await _secure.read(key: _balanceCurrencyKey) ?? 'XOF';
+    final atRaw = await _secure.read(key: _balanceAtKey);
+    return (
+      balance: balance,
+      currency: currency,
+      at: atRaw == null ? null : DateTime.tryParse(atRaw),
+    );
+  }
+
+  Future<void> clearCachedBalance() async {
+    await Future.wait([
+      _secure.delete(key: _balanceKey),
+      _secure.delete(key: _balanceCurrencyKey),
+      _secure.delete(key: _balanceAtKey),
+    ]);
   }
 
   static const inactivityMinutes = 30;

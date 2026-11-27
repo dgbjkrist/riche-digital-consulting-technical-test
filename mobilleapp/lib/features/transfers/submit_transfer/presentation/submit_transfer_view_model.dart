@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ports.dart';
+import '../../../wallet/get_wallet_balance/presentation/wallet_balance_view_model.dart';
 import '../../shared/domain/transfer.dart';
 
 class SubmitTransferState {
@@ -76,6 +77,11 @@ class SubmitTransferViewModel extends Notifier<SubmitTransferState> {
           );
       state = state.copyWith(busy: false, result: transfer);
       ref.read(transferHistoryTickProvider.notifier).bump();
+      // Debit is applied server-side on create → refresh wallet immediately.
+      await ref
+          .read(walletBalanceProvider.notifier)
+          .applyLocalDebit(transfer.amount);
+      ref.read(walletBalanceTickProvider.notifier).bump();
       return transfer;
     } catch (error) {
       state = state.copyWith(busy: false, error: '$error');
