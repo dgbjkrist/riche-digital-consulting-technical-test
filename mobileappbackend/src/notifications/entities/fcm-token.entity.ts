@@ -19,7 +19,7 @@ export class FcmToken {
   @Column()
   token: string;
 
-  @Column({ name: 'device_id', type: 'uuid', nullable: true })
+  @Column({ name: 'device_id', type: 'varchar', nullable: true })
   deviceId: string | null;
 
   @Column({ type: 'varchar', nullable: true })

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
@@ -19,23 +20,26 @@ class PushDeviceHost extends ConsumerStatefulWidget {
 
 class _PushDeviceHostState extends ConsumerState<PushDeviceHost> {
   var _registered = false;
+  var _registering = false;
 
   @override
   Widget build(BuildContext context) {
     final authed = ref.watch(
       currentSessionProvider.select((s) => s.isAuthenticated),
     );
-    if (authed && !_registered) {
-      _registered = true;
+    if (authed && !_registered && !_registering) {
       Future.microtask(_register);
     }
     if (!authed) {
       _registered = false;
+      _registering = false;
     }
     return widget.child;
   }
 
   Future<void> _register() async {
+    if (_registering || _registered) return;
+    _registering = true;
     final bind = PushMessagingBind(
       onTransferStatus: ({required transferId, required status}) {
         ref.read(transferHistoryTickProvider.notifier).bump();
@@ -49,21 +53,40 @@ class _PushDeviceHostState extends ConsumerState<PushDeviceHost> {
         ref.read(walletBalanceTickProvider.notifier).bump();
       },
     );
-    final token = await bind.start();
-    final store = ref.read(sessionStoreProvider);
-    await store.saveFcmToken(token);
+
     try {
-      await ref
-          .read(pushDeviceRegistryProvider)
-          .register(
-            token: token,
-            deviceId: await store.deviceId(),
-            platform: Platform.isIOS ? 'ios' : 'android',
-          );
-      // Welcome push may have been sent; refresh balance.
-      ref.read(walletBalanceTickProvider.notifier).bump();
-    } catch (_) {
-      // Offline / fake token: keep local token for demo.
+      final token = await bind.start();
+      final store = ref.read(sessionStoreProvider);
+      await store.saveFcmToken(token);
+      debugPrint(
+        'FCM local token ready (${token.startsWith('fake') ? 'FAKE' : 'real'}): '
+        '${token.substring(0, token.length.clamp(0, 16))}…',
+      );
+
+      // Retry a few times: right after OTP the access token / network may lag.
+      Object? lastError;
+      for (var attempt = 1; attempt <= 3; attempt++) {
+        try {
+          await ref
+              .read(pushDeviceRegistryProvider)
+              .register(
+                token: token,
+                deviceId: await store.deviceId(),
+                platform: Platform.isIOS ? 'ios' : 'android',
+              );
+          _registered = true;
+          debugPrint('FCM token registered on API (attempt $attempt)');
+          ref.read(walletBalanceTickProvider.notifier).bump();
+          return;
+        } catch (error) {
+          lastError = error;
+          debugPrint('FCM API register failed attempt $attempt: $error');
+          await Future<void>.delayed(Duration(seconds: attempt));
+        }
+      }
+      debugPrint('FCM API register gave up: $lastError');
+    } finally {
+      _registering = false;
     }
   }
 }
