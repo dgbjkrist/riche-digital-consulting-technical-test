@@ -21,6 +21,9 @@ class HomeView extends ConsumerWidget {
     final balanceLabel = wallet.balance == null
         ? '— ${wallet.currency}'
         : '${NumberFormat.decimalPattern('fr').format(wallet.balance)} ${wallet.currency}';
+    final balanceHint = wallet.fromCache
+        ? 'Hors ligne · dernier solde connu'
+        : null;
 
     return SafeArea(
       child: ListView(
@@ -75,6 +78,13 @@ class HomeView extends ConsumerWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+                if (balanceHint != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    balanceHint,
+                    style: const TextStyle(color: Colors.white60, fontSize: 12),
+                  ),
+                ],
                 const SizedBox(height: 16),
                 SizedBox(
                   width: double.infinity,

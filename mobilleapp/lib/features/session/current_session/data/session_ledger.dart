@@ -57,6 +57,7 @@ class SessionLedger extends ChangeNotifier implements SessionManager {
     await _store.clearSession();
     await _store.clearPin();
     await _store.clearFcmToken();
+    await _store.clearCachedBalance();
     if (clearLocalAccountData) {
       await _database.clearAccountData(keepUnresolvedIntents: true);
     }
