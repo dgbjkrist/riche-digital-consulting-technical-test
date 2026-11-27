@@ -59,10 +59,7 @@ class CurrentSessionViewModel extends Notifier<CurrentSessionState> {
   }
 
   Future<void> logout() async {
-    try {
-      // Best-effort: logout endpoint is called from ProfileView.
-    } catch (_) {}
-    await ref.read(sessionManagerProvider).close(clearLocalAccountData: true);
+    await ref.read(logoutUseCaseProvider).call();
   }
 }
 

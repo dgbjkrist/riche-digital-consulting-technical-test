@@ -86,8 +86,7 @@ class SessionStore {
   Future<void> savePinFailedAttempts(int count) =>
       _secure.write(key: _pinAttemptsKey, value: '$count');
 
-  Future<void> clearPinFailedAttempts() =>
-      _secure.delete(key: _pinAttemptsKey);
+  Future<void> clearPinFailedAttempts() => _secure.delete(key: _pinAttemptsKey);
 
   Future<void> touchActivity() => _secure.write(
     key: _lastActiveKey,
