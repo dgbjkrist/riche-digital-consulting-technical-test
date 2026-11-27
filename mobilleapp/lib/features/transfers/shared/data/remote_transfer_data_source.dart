@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import '../../../../core/network/api_error.dart';
 import 'transfer_dto.dart';
 
 class RemoteTransferDataSource {
@@ -7,7 +8,9 @@ class RemoteTransferDataSource {
 
   final Dio _dio;
 
-  Future<TransferDto> create({
+  /// Creates a transfer. Client errors (4xx) are returned as [ApiException]
+  /// without throwing [DioException] (avoids debug breakpoints on badResponse).
+  Future<({TransferDto? dto, ApiException? error})> create({
     required String idempotencyKey,
     required String recipientPhone,
     required int amount,
@@ -23,9 +26,14 @@ class RemoteTransferDataSource {
         if (description != null && description.isNotEmpty)
           'description': description,
       },
-      options: Options(headers: {'Idempotency-Key': idempotencyKey}),
+      // Accept 4xx as Response so Dio does not throw DioException.badResponse.
+      options: apiOptions(headers: {'Idempotency-Key': idempotencyKey}),
     );
-    return TransferDto.fromJson(response.data ?? const {});
+    final code = response.statusCode ?? 0;
+    if (code >= 400) {
+      return (dto: null, error: ApiException.fromResponse(response));
+    }
+    return (dto: TransferDto.fromJson(response.data ?? const {}), error: null);
   }
 
   Future<List<TransferDto>> list() async {

@@ -33,7 +33,9 @@ class TransferStatusTimeline extends StatelessWidget {
         child: ListTile(
           leading: const Icon(Icons.error_outline, color: WalletColors.danger),
           title: Text(
-            status == TransferStatus.failed ? 'Transfert échoué' : 'Transfert annulé',
+            status == TransferStatus.failed
+                ? 'Transfert échoué'
+                : 'Transfert annulé',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
           subtitle: const Text(
@@ -96,7 +98,9 @@ class TransferStatusTimeline extends StatelessWidget {
                       child: Text(
                         step.label,
                         style: TextStyle(
-                          fontWeight: current ? FontWeight.w700 : FontWeight.w500,
+                          fontWeight: current
+                              ? FontWeight.w700
+                              : FontWeight.w500,
                           color: color,
                         ),
                       ),
@@ -104,7 +108,10 @@ class TransferStatusTimeline extends StatelessWidget {
                     if (current)
                       const Text(
                         'en cours',
-                        style: TextStyle(fontSize: 12, color: WalletColors.muted),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: WalletColors.muted,
+                        ),
                       ),
                   ],
                 ),

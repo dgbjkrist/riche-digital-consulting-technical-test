@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/ports.dart';
-import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/ui/copyable_id_tile.dart';
 import '../../shared/domain/transfer.dart';
@@ -66,7 +65,6 @@ class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
   Widget build(BuildContext context) {
     final t = _transfer;
     final serverId = t?.remoteId ?? widget.transferId;
-    final showSwaggerTip = AppConfig.current.enableSimulationLab;
     final body = _loading
         ? const Center(child: CircularProgressIndicator())
         : _error != null
@@ -105,21 +103,19 @@ class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
                       style: TextStyle(fontSize: 12, color: WalletColors.muted),
                     ),
                   ),
-                if (showSwaggerTip) ...[
-                  const SizedBox(height: 12),
-                  Card(
-                    color: WalletColors.navy.withValues(alpha: 0.06),
-                    child: const Padding(
-                      padding: EdgeInsets.all(14),
-                      child: Text(
-                        'Tip test : copie l’ID serveur, Swagger → '
-                        'PATCH /dev/transfers/{id}/status → COMPLETED. '
-                        'Le timeline se mettra à jour tout seul.',
-                        style: TextStyle(height: 1.35),
-                      ),
+                const SizedBox(height: 12),
+                Card(
+                  color: WalletColors.navy.withValues(alpha: 0.06),
+                  child: const Padding(
+                    padding: EdgeInsets.all(14),
+                    child: Text(
+                      'Tip Swagger : copie l’ID serveur → '
+                      'PATCH /dev/transfers/{id}/status → COMPLETED. '
+                      'Le timeline se met à jour tout seul.',
+                      style: TextStyle(height: 1.35),
                     ),
                   ),
-                ],
+                ),
                 const SizedBox(height: 12),
                 CopyableIdTile(
                   label: 'ID serveur (Swagger)',

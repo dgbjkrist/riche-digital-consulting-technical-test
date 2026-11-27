@@ -1,4 +1,3 @@
-import '../../shared/domain/transfer.dart';
 import '../../shared/domain/transfer_repository.dart';
 
 class SubmitTransferUseCase {
@@ -6,17 +5,23 @@ class SubmitTransferUseCase {
 
   final TransferRepository _repository;
 
-  Future<Transfer> call({
+  Future<TransferSubmitResult> call({
     required String recipientPhone,
     required int amount,
     required String currency,
     String? description,
   }) {
     if (!recipientPhone.startsWith('+') || recipientPhone.length < 10) {
-      throw ArgumentError('Numéro bénéficiaire invalide (E.164 requis)');
+      return Future.value(
+        const TransferSubmitResult.err(
+          'Numéro bénéficiaire invalide (E.164 requis)',
+        ),
+      );
     }
     if (amount <= 0) {
-      throw ArgumentError('Le montant doit être positif');
+      return Future.value(
+        const TransferSubmitResult.err('Le montant doit être positif'),
+      );
     }
     return _repository.queueAndSubmit(
       recipientPhone: recipientPhone,

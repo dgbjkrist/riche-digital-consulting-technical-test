@@ -37,7 +37,8 @@ void main() {
       currency: 'XOF',
     );
 
-    expect(result.status, TransferStatus.unknown);
+    expect(result.isOk, isTrue);
+    expect(result.transfer!.status, TransferStatus.unknown);
     final stored = await local.listAll();
     expect(stored, hasLength(1));
     expect(stored.first.idempotencyKey, isNotEmpty);

@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
 
+import '../../../../core/network/api_error.dart';
 import '../domain/transfer.dart';
 import '../domain/transfer_repository.dart';
 import '../domain/transfer_status.dart';
@@ -21,7 +22,7 @@ class TransferRepositoryImpl implements TransferRepository {
   final Uuid _uuid;
 
   @override
-  Future<Transfer> queueAndSubmit({
+  Future<TransferSubmitResult> queueAndSubmit({
     required String recipientPhone,
     required int amount,
     required String currency,
@@ -47,17 +48,22 @@ class TransferRepositoryImpl implements TransferRepository {
     return _attemptSubmit(queued);
   }
 
-  Future<Transfer> _attemptSubmit(Transfer intent) async {
+  Future<TransferSubmitResult> _attemptSubmit(Transfer intent) async {
     await _local.updateStatus(id: intent.id, status: TransferStatus.submitting);
 
     try {
-      final dto = await _remote.create(
+      final result = await _remote.create(
         idempotencyKey: intent.idempotencyKey,
         recipientPhone: intent.recipientPhone,
         amount: intent.amount,
         currency: intent.currency,
         description: intent.description,
       );
+      if (result.error != null) {
+        await _local.updateStatus(id: intent.id, status: TransferStatus.failed);
+        return TransferSubmitResult.err(result.error!.message);
+      }
+      final dto = result.dto!;
       final accepted = dto
           .toDomain(localId: intent.id)
           .copyWith(
@@ -65,7 +71,7 @@ class TransferRepositoryImpl implements TransferRepository {
             createdAt: intent.createdAt,
           );
       await _local.upsert(accepted);
-      return accepted;
+      return TransferSubmitResult.ok(accepted);
     } on DioException catch (error) {
       final isTimeout =
           error.type == DioExceptionType.connectionTimeout ||
@@ -77,13 +83,15 @@ class TransferRepositoryImpl implements TransferRepository {
           id: intent.id,
           status: TransferStatus.unknown,
         );
-        return intent.copyWith(
-          status: TransferStatus.unknown,
-          updatedAt: DateTime.now(),
+        return TransferSubmitResult.ok(
+          intent.copyWith(
+            status: TransferStatus.unknown,
+            updatedAt: DateTime.now(),
+          ),
         );
       }
       await _local.updateStatus(id: intent.id, status: TransferStatus.failed);
-      rethrow;
+      return TransferSubmitResult.err(ApiException.fromDio(error).message);
     }
   }
 

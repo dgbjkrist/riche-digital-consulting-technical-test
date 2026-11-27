@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/ports.dart';
+import '../../../../core/network/api_error.dart';
 import '../../../wallet/get_wallet_balance/presentation/wallet_balance_view_model.dart';
 import '../../shared/domain/transfer.dart';
 
@@ -43,6 +44,8 @@ class SubmitTransferState {
 }
 
 class SubmitTransferViewModel extends Notifier<SubmitTransferState> {
+  static final _e164 = RegExp(r'^\+[1-9]\d{7,14}$');
+
   @override
   SubmitTransferState build() => const SubmitTransferState();
 
@@ -51,21 +54,26 @@ class SubmitTransferViewModel extends Notifier<SubmitTransferState> {
   void setDescription(String v) => state = state.copyWith(description: v);
 
   Future<Transfer?> submit() async {
-    final amount = int.tryParse(state.amountText.replaceAll(' ', ''));
-    if (amount == null) {
+    final amount = int.tryParse(state.amountText.replaceAll(RegExp(r'\D'), ''));
+    if (amount == null || amount <= 0) {
       state = state.copyWith(error: 'Montant invalide');
       return null;
     }
 
+    final phone = _normalizePhone(state.recipient);
+    if (phone == null) {
+      state = state.copyWith(
+        error: 'Numéro invalide. Utilisez le format 07… ou +225…',
+      );
+      return null;
+    }
+
     final lock = ref.read(localLockServiceProvider);
-    // Financial ops require a recent unlock touch — caller confirms PIN first.
     await lock.touch();
 
     state = state.copyWith(busy: true, clearError: true, clearResult: true);
     try {
-      var phone = state.recipient.trim().replaceAll(' ', '');
-      if (phone.startsWith('0')) phone = '+225${phone.substring(1)}';
-      final transfer = await ref
+      final outcome = await ref
           .read(submitTransferUseCaseProvider)
           .call(
             recipientPhone: phone,
@@ -75,18 +83,44 @@ class SubmitTransferViewModel extends Notifier<SubmitTransferState> {
                 ? null
                 : state.description.trim(),
           );
+      if (!outcome.isOk) {
+        state = state.copyWith(
+          busy: false,
+          error: outcome.errorMessage ?? 'Transfert refusé',
+        );
+        return null;
+      }
+      final transfer = outcome.transfer!;
       state = state.copyWith(busy: false, result: transfer);
       ref.read(transferHistoryTickProvider.notifier).bump();
-      // Debit is applied server-side on create → refresh wallet immediately.
       await ref
           .read(walletBalanceProvider.notifier)
           .applyLocalDebit(transfer.amount);
       ref.read(walletBalanceTickProvider.notifier).bump();
       return transfer;
     } catch (error) {
-      state = state.copyWith(busy: false, error: '$error');
+      state = state.copyWith(busy: false, error: friendlyApiError(error));
       return null;
     }
+  }
+
+  String? _normalizePhone(String raw) {
+    var trimmed = raw.trim().replaceAll(RegExp(r'[\s\-.]'), '');
+    if (trimmed.startsWith('00')) {
+      trimmed = '+${trimmed.substring(2)}';
+    }
+    if (trimmed.startsWith('+')) {
+      return _e164.hasMatch(trimmed) ? trimmed : null;
+    }
+    if (trimmed.startsWith('0') && trimmed.length >= 10) {
+      final normalized = '+225${trimmed.substring(1)}';
+      return _e164.hasMatch(normalized) ? normalized : null;
+    }
+    if (RegExp(r'^\d{8,12}$').hasMatch(trimmed)) {
+      final normalized = '+225$trimmed';
+      return _e164.hasMatch(normalized) ? normalized : null;
+    }
+    return null;
   }
 }
 

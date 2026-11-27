@@ -8,7 +8,7 @@ class _FakeRepo implements TransferRepository {
   Transfer? last;
 
   @override
-  Future<Transfer> queueAndSubmit({
+  Future<TransferSubmitResult> queueAndSubmit({
     required String recipientPhone,
     required int amount,
     required String currency,
@@ -26,7 +26,7 @@ class _FakeRepo implements TransferRepository {
       updatedAt: DateTime(2026, 11, 24),
       remoteId: 'remote-1',
     );
-    return last!;
+    return TransferSubmitResult.ok(last!);
   }
 
   @override
@@ -47,41 +47,40 @@ class _FakeRepo implements TransferRepository {
 }
 
 void main() {
-  test('rejects invalid phone', () {
+  test('rejects invalid phone', () async {
     final useCase = SubmitTransferUseCase(_FakeRepo());
-    expect(
-      () => useCase.call(
-        recipientPhone: '0700000000',
-        amount: 1000,
-        currency: 'XOF',
-      ),
-      throwsA(isA<ArgumentError>()),
+    final result = await useCase.call(
+      recipientPhone: '0700000000',
+      amount: 1000,
+      currency: 'XOF',
     );
+    expect(result.isOk, isFalse);
+    expect(result.errorMessage, contains('invalide'));
   });
 
-  test('rejects non-positive amount', () {
+  test('rejects non-positive amount', () async {
     final useCase = SubmitTransferUseCase(_FakeRepo());
-    expect(
-      () => useCase.call(
-        recipientPhone: '+2250700000000',
-        amount: 0,
-        currency: 'XOF',
-      ),
-      throwsA(isA<ArgumentError>()),
+    final result = await useCase.call(
+      recipientPhone: '+2250700000000',
+      amount: 0,
+      currency: 'XOF',
     );
+    expect(result.isOk, isFalse);
+    expect(result.errorMessage, contains('positif'));
   });
 
   test('submits valid transfer via repository', () async {
     final repo = _FakeRepo();
     final useCase = SubmitTransferUseCase(repo);
-    final transfer = await useCase.call(
+    final result = await useCase.call(
       recipientPhone: '+2250700000000',
       amount: 10000,
       currency: 'XOF',
       description: 'Test',
     );
-    expect(transfer.amount, 10000);
-    expect(transfer.status, TransferStatus.pending);
+    expect(result.isOk, isTrue);
+    expect(result.transfer!.amount, 10000);
+    expect(result.transfer!.status, TransferStatus.pending);
     expect(repo.last?.idempotencyKey, 'key-1');
   });
 }
