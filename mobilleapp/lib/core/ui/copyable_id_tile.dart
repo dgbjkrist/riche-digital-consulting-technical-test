@@ -54,9 +54,8 @@ class CopyableIdTile extends StatelessWidget {
             : () async {
                 await Clipboard.setData(ClipboardData(text: value));
                 if (!context.mounted) return;
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(content: Text('$label copié')),
-                );
+                ScaffoldMessenger.of(context)
+                    .showSnackBar(SnackBar(content: Text('$label copié')));
               },
       ),
     );
