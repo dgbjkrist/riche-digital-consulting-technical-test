@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> queued: Intent local
+  queued --> submitting: Reseau
+  submitting --> unknown: Timeout
+  submitting --> failed: 4xx
+  submitting --> pending: ACK serveur
+  unknown --> submitting: Retry meme cle
+  pending --> processing: Simulation
+  processing --> completed: Paye
+  processing --> failed: Echec
+  processing --> cancelled: Annulation
+  pending --> cancelled: Annulation
+  completed --> [*]
+  failed --> [*]
+  cancelled --> [*]

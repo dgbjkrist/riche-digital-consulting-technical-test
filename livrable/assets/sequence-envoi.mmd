@@ -1,0 +1,43 @@
+sequenceDiagram
+  autonumber
+  actor User as Client
+  participant App as Flutter App
+  participant Local as Drift / SecureStorage
+  participant Nest as NestJS API
+  participant DB as Postgres
+  participant FCM as FCM
+
+  rect rgb(240,248,255)
+    Note over User,Local: A. Offline-first
+    User->>App: Valide + PIN/bio
+    App->>Local: Intent + idempotencyKey
+  end
+
+  rect rgb(255,245,238)
+    Note over App,Nest: B. Coupure
+    App->>Nest: POST /transfers + Idempotency-Key
+    Nest->>DB: INSERT éventuel
+    Nest--xApp: Timeout / cut
+    App->>Local: status=unknown même clé
+  end
+
+  rect rgb(245,245,245)
+    Note over User,Local: C. Redémarrage
+    User->>App: Rouvre l app
+    App->>Local: Relit session + intents
+  end
+
+  rect rgb(240,255,240)
+    Note over App,DB: D. Retry idempotent
+    App->>Nest: POST même Idempotency-Key
+    Nest->>DB: UNIQUE senderId key
+    Nest-->>App: Même transferId
+    App->>Local: Upsert statut
+  end
+
+  rect rgb(255,250,240)
+    Note over Nest,User: E. Paiement + push
+    Nest->>DB: COMPLETED
+    Nest->>FCM: TRANSFER_STATUS_CHANGED
+    FCM-->>App: Notification
+    User->>App: Tap deep link

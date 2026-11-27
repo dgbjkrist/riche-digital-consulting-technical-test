@@ -2,6 +2,19 @@
 
 Flutter wallet client — Clean Architecture / MVVM / Riverpod / vertical slices, offline-first transfers with Drift + idempotency keys, Dio refresh, fake-safe FCM.
 
+## Livrable (architecture, risques, diagrammes, captures)
+
+Voir le dossier monorepo **[`../livrable/`](../livrable/)** :
+
+- [`../livrable/LIVRABLE.md`](../livrable/LIVRABLE.md) — défenses locale/serveur, **limite 5 PIN**, limites
+- [`../livrable/diagrammes.md`](../livrable/diagrammes.md) + PDF dans `../livrable/pdf/`
+- [`../livrable/captures/README.md`](../livrable/captures/README.md)
+
+### Sécurité locale (extrait)
+
+- PIN / biométrie après inactivité et **avant chaque transfert**
+- **5 tentatives PIN max** → session purgée → reconnexion OTP obligatoire
+
 ## Run (dev)
 
 ```bash
@@ -37,7 +50,7 @@ flutter run -t lib/main.dart
 # flutter run -t lib/main.dart --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
 ```
 
-### Tester contre Render (OTP + labo) — APK pour testeurs
+### Tester contre Render (OTP + simulation) — APK pour testeurs
 
 Sur Render → Environment, ajoute puis **Redeploy** :
 
@@ -48,27 +61,21 @@ OTP_EXPOSE_IN_RESPONSE=true
 
 Sans `OTP_EXPOSE_IN_RESPONSE` (ou `SIMULATION_ENABLED`), l’API prod ne renvoie **pas** le code OTP (pas de SMS) → les testeurs ne peuvent pas se connecter.
 
-Build APK démo (Render + labo simulation) :
+Build APK démo (Render) :
 
 ```bash
 flutter build apk \
   -t lib/main.dart \
-  --dart-define=ENABLE_SIMULATION_LAB=true \
   --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
 ```
 
 Fichier : `build/app/outputs/flutter-apk/app-release.apk`
 
-Dans l’app : après “Continuer”, l’écran OTP affiche **Code de test : 123456**.  
-Labo : **Profil → Labo simulation**.
+Dans l’app : après “Continuer”, l’écran OTP affiche **Code de test : 123456**.
 
-Run debug équivalent :
-
-```bash
-flutter run -t lib/main.dart \
-  --dart-define=ENABLE_SIMULATION_LAB=true \
-  --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
-```
+Simulation réseau / timeouts : uniquement via Swagger  
+`POST /api/v1/dev/simulation/activate` (ex. `{"scenario":"SLOW_30S"}`), puis refaire l’action dans l’app.  
+Reset : `POST /api/v1/dev/simulation/reset`.
 
 Sans `SIMULATION_ENABLED=true` sur Render, `/api/v1/dev/*` répond `403`.
 
@@ -80,7 +87,7 @@ If OTP still 404, check `lsof -nP -iTCP:3000,3001 -sTCP:LISTEN` — Flutter must
 
 See `lib/main_dev.dart` → `bootstrap.dart` → `WalletScope` (`app/wiring.dart`) → `WalletApp`.
 
-Feature slices live under `lib/features/` (auth, session, transfers, lock, notifications, wallet, home, gate, simulation).
+Feature slices live under `lib/features/` (auth, session, transfers, lock, notifications, wallet, home, gate).
 
 ## Push FCM
 

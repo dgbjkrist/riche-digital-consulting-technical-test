@@ -1,0 +1,38 @@
+flowchart TB
+  subgraph P["Presentation"]
+    W["Widgets / Pages — GoRouter"]
+    VM["ViewModels — Riverpod Notifier"]
+  end
+
+  subgraph Dom["Domain"]
+    UC["UseCases"]
+    RP["Repository ports"]
+    M["Domain models"]
+  end
+
+  subgraph A["Data / Infrastructure"]
+    Dio["DioClient — Bearer + refresh 401"]
+    Drift["Drift SQLite"]
+    SS["Secure Storage — tokens, PIN hash, tentatives"]
+    Push["FCM + local notifications"]
+  end
+
+  subgraph S["Serveur NestJS"]
+    API["/api/v1/*"]
+    PG[("Postgres")]
+    Sim["Simulation"]
+    FcmAdmin["Firebase Admin"]
+  end
+
+  W --> VM
+  VM --> UC
+  UC --> RP
+  RP --> Dio
+  RP --> Drift
+  VM --> SS
+  VM --> Push
+  Dio --> API
+  API --> PG
+  API --> Sim
+  API --> FcmAdmin
+  FcmAdmin --> Push
