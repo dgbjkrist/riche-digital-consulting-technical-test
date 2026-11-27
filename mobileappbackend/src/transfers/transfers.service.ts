@@ -13,6 +13,8 @@ import {
 import type { CreateTransferDto } from './dto/create-transfer.dto.js';
 import { hashTransferRequest } from '../common/utils/crypto.util.js';
 import { NotificationsService } from '../notifications/notifications.service.js';
+import { WalletService } from '../wallet/wallet.service.js';
+import { User } from '../users/entities/user.entity.js';
 
 @Injectable()
 export class TransfersService {
@@ -22,11 +24,15 @@ export class TransfersService {
     @InjectDataSource()
     private readonly dataSource: DataSource,
     private readonly notificationsService: NotificationsService,
+    private readonly walletService: WalletService,
   ) {}
 
   async create(senderId: string, dto: CreateTransferDto, idempotencyKey: string) {
     if (!idempotencyKey?.trim()) {
       throw new BadRequestException('Idempotency-Key header is required');
+    }
+    if (dto.amount <= 0) {
+      throw new BadRequestException('Amount must be positive');
     }
 
     const requestHash = hashTransferRequest(dto);
@@ -44,7 +50,15 @@ export class TransfersService {
           idempotencyKey,
           requestHash,
         });
-        return repo.save(transfer);
+        const created = await repo.save(transfer);
+        // Reserve funds immediately on creation.
+        await this.walletService.debitForTransfer(
+          manager,
+          senderId,
+          dto.amount,
+          created.id,
+        );
+        return created;
       });
 
       await this.notificationsService.notifyTransferStatus(saved);
@@ -93,22 +107,11 @@ export class TransfersService {
   }
 
   async cancel(id: string, senderId: string) {
-    const transfer = await this.findOwned(id, senderId);
-    if (
-      transfer.status === TransferStatus.COMPLETED ||
-      transfer.status === TransferStatus.CANCELLED ||
-      transfer.status === TransferStatus.FAILED
-    ) {
-      throw new ConflictException(
-        `Cannot cancel a transfer in status ${transfer.status}`,
-      );
-    }
-
-    await this.transfers.update(
-      { id, senderId },
-      { status: TransferStatus.CANCELLED },
+    const updated = await this.applyStatusChange(
+      id,
+      TransferStatus.CANCELLED,
+      senderId,
     );
-    const updated = await this.findOwned(id, senderId);
     await this.notificationsService.notifyTransferStatus(updated);
     return this.toResponse(updated);
   }
@@ -125,30 +128,28 @@ export class TransfersService {
   ) {
     const results = [];
     for (const item of items) {
-      results.push(
-        await this.create(senderId, item, item.idempotencyKey),
-      );
+      results.push(await this.create(senderId, item, item.idempotencyKey));
     }
     return { items: results };
   }
 
-  async updateStatus(
-    id: string,
-    status: TransferStatus,
-  ): Promise<Transfer> {
-    const transfer = await this.transfers.findOne({ where: { id } });
-    if (!transfer) {
-      throw new NotFoundException('Transfer not found');
-    }
-    const completedAt =
-      status === TransferStatus.COMPLETED ||
-      status === TransferStatus.FAILED ||
-      status === TransferStatus.CANCELLED
-        ? new Date()
-        : null;
-    await this.transfers.update({ id }, { status, completedAt });
-    const updated = await this.transfers.findOneByOrFail({ id });
+  async updateStatus(id: string, status: TransferStatus): Promise<Transfer> {
+    const updated = await this.applyStatusChange(id, status);
     await this.notificationsService.notifyTransferStatus(updated);
+
+    // Notify recipient too when money lands.
+    if (status === TransferStatus.COMPLETED) {
+      const recipient = await this.dataSource
+        .getRepository(User)
+        .findOne({ where: { phoneNumber: updated.recipientPhone } });
+      if (recipient) {
+        await this.notificationsService.notifyTransferStatus(
+          updated,
+          recipient.id,
+        );
+      }
+    }
+
     return updated;
   }
 
@@ -175,6 +176,80 @@ export class TransfersService {
       updatedAt: transfer.updatedAt.toISOString(),
       completedAt: transfer.completedAt?.toISOString() ?? null,
     };
+  }
+
+  private async applyStatusChange(
+    id: string,
+    next: TransferStatus,
+    requiredSenderId?: string,
+  ): Promise<Transfer> {
+    return this.dataSource.transaction(async (manager) => {
+      const repo = manager.getRepository(Transfer);
+      const transfer = await repo.findOne({
+        where: requiredSenderId
+          ? { id, senderId: requiredSenderId }
+          : { id },
+        lock: { mode: 'pessimistic_write' },
+      });
+      if (!transfer) {
+        throw new NotFoundException('Transfer not found');
+      }
+
+      const previous = transfer.status;
+      if (previous === next) {
+        return transfer;
+      }
+
+      if (
+        previous === TransferStatus.COMPLETED ||
+        previous === TransferStatus.CANCELLED ||
+        previous === TransferStatus.FAILED
+      ) {
+        throw new ConflictException(
+          `Cannot move transfer from terminal status ${previous}`,
+        );
+      }
+
+      const completedAt =
+        next === TransferStatus.COMPLETED ||
+        next === TransferStatus.FAILED ||
+        next === TransferStatus.CANCELLED
+          ? new Date()
+          : null;
+
+      await repo.update({ id }, { status: next, completedAt });
+
+      // Refund sender when transfer dies after funds were reserved at PENDING.
+      if (
+        (next === TransferStatus.CANCELLED || next === TransferStatus.FAILED) &&
+        (previous === TransferStatus.PENDING ||
+          previous === TransferStatus.PROCESSING)
+      ) {
+        await this.walletService.refundTransfer(
+          manager,
+          transfer.senderId,
+          transfer.amount,
+          transfer.id,
+        );
+      }
+
+      // Credit recipient when transfer completes.
+      if (next === TransferStatus.COMPLETED) {
+        const recipient = await manager.getRepository(User).findOne({
+          where: { phoneNumber: transfer.recipientPhone },
+        });
+        if (recipient) {
+          await this.walletService.creditForTransfer(
+            manager,
+            recipient.id,
+            transfer.amount,
+            transfer.id,
+          );
+        }
+      }
+
+      return repo.findOneByOrFail({ id });
+    });
   }
 
   private async findOwned(id: string, senderId: string) {

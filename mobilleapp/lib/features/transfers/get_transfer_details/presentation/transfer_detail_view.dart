@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../../app/ports.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/copyable_id_tile.dart';
 import '../../shared/domain/transfer.dart';
 
 class TransferDetailView extends ConsumerStatefulWidget {
@@ -50,6 +52,9 @@ class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
   @override
   Widget build(BuildContext context) {
     final t = _transfer;
+    final serverId = t?.remoteId ?? widget.transferId;
+    final showSwaggerTip = AppConfig.current.enableSimulationLab;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Détail transfert')),
       body: _loading
@@ -77,15 +82,41 @@ class _TransferDetailViewState extends ConsumerState<TransferDetailView> {
                     color: WalletColors.accent,
                   ),
                 ),
-                const SizedBox(height: 24),
+                if (showSwaggerTip) ...[
+                  const SizedBox(height: 16),
+                  Card(
+                    color: WalletColors.navy.withValues(alpha: 0.06),
+                    child: const Padding(
+                      padding: EdgeInsets.all(14),
+                      child: Text(
+                        'Tip test : copie l’ID serveur ci-dessous, ouvre Swagger '
+                        '→ PATCH /dev/transfers/{id}/status → colle l’id → '
+                        'status COMPLETED (ou FAILED). Une notif push partira.',
+                        style: TextStyle(height: 1.35),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 16),
+                CopyableIdTile(
+                  label: 'ID serveur (Swagger)',
+                  value: serverId,
+                  tip: 'ID transfert copié — à coller dans Swagger {id}',
+                ),
+                CopyableIdTile(
+                  label: 'ID local',
+                  value: t.id,
+                ),
                 _tile('Bénéficiaire', t.recipientPhone),
                 _tile('Statut', t.status.labelFr),
                 _tile(
                   'Créé le',
                   DateFormat('d MMM yyyy HH:mm', 'fr').format(t.createdAt),
                 ),
-                _tile('Clé d\'idempotence', t.idempotencyKey),
-                if (t.remoteId != null) _tile('ID serveur', t.remoteId!),
+                CopyableIdTile(
+                  label: 'Clé d\'idempotence',
+                  value: t.idempotencyKey,
+                ),
                 if (t.description != null) _tile('Motif', t.description!),
               ],
             ),

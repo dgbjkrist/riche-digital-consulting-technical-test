@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/ui/copyable_id_tile.dart';
 import '../../shared/domain/transfer_status.dart';
 import 'submit_transfer_view_model.dart';
 
@@ -85,8 +87,24 @@ class TransferResultView extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (AppConfig.current.enableSimulationLab) ...[
+                const SizedBox(height: 12),
+                CopyableIdTile(
+                  label: 'ID serveur (pour Swagger)',
+                  value: transfer.remoteId ?? transfer.id,
+                  tip: 'ID copié — PATCH /dev/transfers/{id}/status',
+                ),
+              ],
               const Spacer(),
               ElevatedButton(
+                onPressed: () {
+                  final id = transfer.remoteId ?? transfer.id;
+                  context.push('/transfers/$id');
+                },
+                child: const Text('Voir le détail / copier l\'ID'),
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton(
                 onPressed: () => context.go('/app/history'),
                 child: const Text('Voir l\'historique'),
               ),

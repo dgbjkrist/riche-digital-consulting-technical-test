@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:firebase_core/firebase_core.dart';
@@ -10,19 +11,27 @@ typedef TransferNotificationHandler = void Function({
   required String status,
 });
 
-/// FCM bind. If Firebase is not configured, returns a deterministic fake token
-/// and still wires local notifications for foreground demo payloads.
+/// FCM bind: foreground local notification + tap → open transfer.
 class PushMessagingBind {
   PushMessagingBind({
     required this.onTransferStatus,
     required this.onOpenTransfer,
+    this.onWelcomeBonus,
   });
 
   final TransferNotificationHandler onTransferStatus;
   final void Function(String transferId) onOpenTransfer;
+  final void Function()? onWelcomeBonus;
 
   final FlutterLocalNotificationsPlugin _local =
       FlutterLocalNotificationsPlugin();
+
+  static const _androidChannel = AndroidNotificationChannel(
+    'transfers',
+    'Transferts',
+    description: 'Statuts de transfert et bonus FinPay',
+    importance: Importance.high,
+  );
 
   Future<String> start() async {
     await _initLocalNotifications();
@@ -34,17 +43,45 @@ class PushMessagingBind {
 
     try {
       final messaging = FirebaseMessaging.instance;
-      await messaging.requestPermission();
+      await messaging.requestPermission(
+        alert: true,
+        badge: true,
+        sound: true,
+      );
+
       FirebaseMessaging.onMessage.listen(_onForeground);
       FirebaseMessaging.onMessageOpenedApp.listen(_onOpened);
       final initial = await messaging.getInitialMessage();
       if (initial != null) _onOpened(initial);
-      final token = await messaging.getToken();
-      if (token != null && token.isNotEmpty) return token;
+
+      final fid = await _registerInstallationId(messaging);
+      if (fid != null && fid.isNotEmpty) {
+        debugPrint('FCM FID: ${fid.substring(0, 12)}…');
+        return fid;
+      }
     } catch (error) {
       debugPrint('FCM unavailable, using fake token: $error');
     }
     return _fakeToken();
+  }
+
+  Future<String?> _registerInstallationId(FirebaseMessaging messaging) async {
+    final completer = Completer<String?>();
+    late final StreamSubscription<String> sub;
+    sub = messaging.onRegistered.listen(
+      (fid) {
+        if (!completer.isCompleted) completer.complete(fid);
+      },
+      onError: (Object error) {
+        if (!completer.isCompleted) completer.completeError(error);
+      },
+    );
+    try {
+      await messaging.register();
+      return await completer.future.timeout(const Duration(seconds: 15));
+    } finally {
+      await sub.cancel();
+    }
   }
 
   String _fakeToken() => 'fake-fcm-token-${Platform.isIOS ? 'ios' : 'android'}';
@@ -56,10 +93,22 @@ class PushMessagingBind {
       await _local.initialize(
         settings: const InitializationSettings(android: android, iOS: ios),
         onDidReceiveNotificationResponse: (response) {
-          final id = response.payload;
-          if (id != null && id.isNotEmpty) onOpenTransfer(id);
+          final payload = response.payload;
+          if (payload == null || payload.isEmpty) return;
+          if (payload == 'WELCOME_BONUS') {
+            onWelcomeBonus?.call();
+            return;
+          }
+          onOpenTransfer(payload);
         },
       );
+
+      final androidPlugin = _local
+          .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      await androidPlugin?.createNotificationChannel(_androidChannel);
+      await androidPlugin?.requestNotificationsPermission();
     } catch (error) {
       debugPrint('Local notifications init skipped: $error');
     }
@@ -67,32 +116,68 @@ class PushMessagingBind {
 
   void _onForeground(RemoteMessage message) {
     final data = message.data;
-    if (data['type'] == 'TRANSFER_STATUS_CHANGED') {
+    final type = data['type'];
+    final title = message.notification?.title ?? 'FinPay';
+    final body = message.notification?.body ?? '';
+
+    if (type == 'TRANSFER_STATUS_CHANGED') {
       final transferId = data['transferId'] ?? '';
       final status = data['status'] ?? '';
       onTransferStatus(transferId: transferId, status: status);
-      _local.show(
+      _showLocal(
         id: transferId.hashCode,
-        title: 'Transfert mis à jour',
-        body: 'Statut: $status',
-        notificationDetails: const NotificationDetails(
-          android: AndroidNotificationDetails(
-            'transfers',
-            'Transferts',
-            importance: Importance.high,
-            priority: Priority.high,
-          ),
-          iOS: DarwinNotificationDetails(),
-        ),
+        title: title.isEmpty ? 'Transfert mis à jour' : title,
+        body: body.isEmpty ? 'Statut: $status' : body,
         payload: transferId,
+      );
+      return;
+    }
+
+    if (type == 'WELCOME_BONUS') {
+      onWelcomeBonus?.call();
+      _showLocal(
+        id: 'welcome'.hashCode,
+        title: title.isEmpty ? 'Bonus de bienvenue' : title,
+        body: body.isEmpty ? '20 000 XOF crédités' : body,
+        payload: 'WELCOME_BONUS',
       );
     }
   }
 
   void _onOpened(RemoteMessage message) {
-    final transferId = message.data['transferId'];
+    final data = message.data;
+    if (data['type'] == 'WELCOME_BONUS') {
+      onWelcomeBonus?.call();
+      return;
+    }
+    final transferId = data['transferId'];
     if (transferId is String && transferId.isNotEmpty) {
       onOpenTransfer(transferId);
     }
+  }
+
+  Future<void> _showLocal({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+  }) {
+    return _local.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _androidChannel.id,
+          _androidChannel.name,
+          channelDescription: _androidChannel.description,
+          importance: Importance.high,
+          priority: Priority.high,
+          icon: '@mipmap/ic_launcher',
+        ),
+        iOS: const DarwinNotificationDetails(),
+      ),
+      payload: payload,
+    );
   }
 }

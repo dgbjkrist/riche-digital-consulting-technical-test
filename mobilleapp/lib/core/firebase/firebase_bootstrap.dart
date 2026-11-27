@@ -1,29 +1,25 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 
-import '../../core/config/app_config.dart';
-import 'firebase_options_fake.dart';
+/// Top-level background handler (required by FCM when app is killed/background).
+@pragma('vm:entry-point')
+Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  // Keep minimal: native tray already shows the notification payload.
+  // Navigation is handled when the user taps (getInitialMessage / onMessageOpenedApp).
+  debugPrint(
+    'FCM background: type=${message.data['type']} transferId=${message.data['transferId']}',
+  );
+}
 
-/// Returns true only when a real Firebase app was configured.
-///
-/// Fake options must NOT call [Firebase.initializeApp]: invalid GOOGLE_APP_ID
-/// throws a native NSException on iOS that Dart try/catch cannot catch, which
-/// kills the process ("Lost connection to device").
+/// Initializes Firebase from native config (`google-services.json` on Android).
 Future<bool> bindFirebaseMessaging() async {
-  // Dev/demo without google-services: skip native Firebase entirely.
-  if (AppConfig.current.isDev && !_hasRealFirebaseOptions) {
-    debugPrint(
-      'Firebase skipped (fake/dev). Push uses a local fake FCM token.',
-    );
-    return false;
-  }
-
   try {
     if (Firebase.apps.isEmpty) {
-      await Firebase.initializeApp(
-        options: FakeFirebaseOptions.currentPlatform,
-      );
+      await Firebase.initializeApp();
     }
+    FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+    debugPrint('Firebase initialized — FCM ready');
     return true;
   } catch (error, stack) {
     debugPrint('Firebase init failed: $error');
@@ -32,8 +28,4 @@ Future<bool> bindFirebaseMessaging() async {
   }
 }
 
-/// Flip to true and replace [FakeFirebaseOptions] when you add real
-/// GoogleService-Info.plist / google-services.json.
-const bool _hasRealFirebaseOptions = false;
-
-bool get firebaseReady => _hasRealFirebaseOptions && Firebase.apps.isNotEmpty;
+bool get firebaseReady => Firebase.apps.isNotEmpty;

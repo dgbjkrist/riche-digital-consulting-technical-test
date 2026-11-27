@@ -28,4 +28,10 @@ export default () => ({
     ttlMs: parseInt(process.env.THROTTLE_TTL_MS ?? '60000', 10),
     limit: parseInt(process.env.THROTTLE_LIMIT ?? '100', 10),
   },
+  firebase: {
+    /** Raw JSON string of the Firebase service-account key (preferred on Render). */
+    serviceAccountJson: process.env.FIREBASE_SERVICE_ACCOUNT_JSON ?? '',
+    /** Or path to the downloaded service-account JSON file (local/dev). */
+    serviceAccountPath: process.env.FIREBASE_SERVICE_ACCOUNT_PATH ?? '',
+  },
 });

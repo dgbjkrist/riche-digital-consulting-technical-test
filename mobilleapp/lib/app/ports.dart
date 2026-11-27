@@ -79,3 +79,15 @@ class TransferHistoryTick extends Notifier<int> {
 
   void bump() => state++;
 }
+
+/// Bumped when wallet balance may have changed (bonus, transfer, push).
+final walletBalanceTickProvider = NotifierProvider<WalletBalanceTick, int>(
+  WalletBalanceTick.new,
+);
+
+class WalletBalanceTick extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  void bump() => state++;
+}

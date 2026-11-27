@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
 import '../../../transfers/list_transfer_history/presentation/transfer_history_view_model.dart';
 import '../../../transfers/shared/domain/transfer_status.dart';
+import '../../../wallet/get_wallet_balance/presentation/wallet_balance_view_model.dart';
 
 class HomeView extends ConsumerWidget {
   const HomeView({super.key});
@@ -15,7 +16,11 @@ class HomeView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(currentSessionProvider).session;
     final history = ref.watch(transferHistoryProvider);
+    final wallet = ref.watch(walletBalanceProvider);
     final recent = history.transfers.take(5).toList();
+    final balanceLabel = wallet.balance == null
+        ? '— ${wallet.currency}'
+        : '${NumberFormat.decimalPattern('fr').format(wallet.balance)} ${wallet.currency}';
 
     return SafeArea(
       child: ListView(
@@ -62,9 +67,9 @@ class HomeView extends ConsumerWidget {
                   style: TextStyle(color: Colors.white70),
                 ),
                 const SizedBox(height: 8),
-                const Text(
-                  '— XOF',
-                  style: TextStyle(
+                Text(
+                  balanceLabel,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 28,
                     fontWeight: FontWeight.w700,

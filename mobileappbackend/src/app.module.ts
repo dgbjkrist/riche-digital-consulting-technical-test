@@ -14,6 +14,7 @@ import { NotificationsModule } from './notifications/notifications.module.js';
 import { SynchronizationModule } from './synchronization/synchronization.module.js';
 import { SimulationModule } from './simulation/simulation.module.js';
 import { HealthModule } from './health/health.module.js';
+import { WalletModule } from './wallet/wallet.module.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { SimulationInterceptor } from './common/interceptors/simulation.interceptor.js';
 
@@ -47,6 +48,7 @@ import { SimulationInterceptor } from './common/interceptors/simulation.intercep
         logging: ['error', 'warn'],
       }),
     }),
+    WalletModule,
     UsersModule,
     AuthModule,
     SessionsModule,

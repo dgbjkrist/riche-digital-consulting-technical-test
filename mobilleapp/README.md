@@ -80,4 +80,14 @@ If OTP still 404, check `lsof -nP -iTCP:3000,3001 -sTCP:LISTEN` — Flutter must
 
 See `lib/main_dev.dart` → `bootstrap.dart` → `WalletScope` (`app/wiring.dart`) → `WalletApp`.
 
-Feature slices live under `lib/features/` (auth, session, transfers, lock, notifications, home, gate).
+Feature slices live under `lib/features/` (auth, session, transfers, lock, notifications, wallet, home, gate, simulation).
+
+## Push FCM
+
+- `android/app/google-services.json` (projet Firebase `walletapp-2517a`)
+- Plugin Gradle `com.google.gms.google-services`
+- Foreground → notification locale ; background / killed → tray système
+- Tap → ouverture `/transfers/:id`
+- Après login, le token est enregistré sur `POST /notifications/devices/register` ; le serveur envoie alors le push **bonus 20 000 XOF** si pas encore envoyé
+
+Côté serveur, configurer `FIREBASE_SERVICE_ACCOUNT_JSON` (voir `mobileappbackend/README.md`).

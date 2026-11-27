@@ -55,7 +55,6 @@ export class AuthService {
     const exposeCode =
       this.configService.get<boolean>('otpExposeInResponse') ?? false;
     if (exposeCode) {
-      // Visible in Render logs as a fallback if the client hides the UI.
       this.logger.warn(`OTP_EXPOSE ${dto.phoneNumber} => ${code}`);
     }
 
@@ -91,7 +90,9 @@ export class AuthService {
 
     await this.otpCodes.update({ id: otp.id }, { consumedAt: new Date() });
 
-    const user = await this.usersService.findOrCreateByPhone(dto.phoneNumber);
+    const { user } = await this.usersService.findOrCreateByPhone(
+      dto.phoneNumber,
+    );
 
     let deviceDbId: string | null = null;
     if (dto.deviceId) {
@@ -101,7 +102,7 @@ export class AuthService {
       deviceDbId = device.id;
     }
 
-    return this.issueTokens(user.id, user.phoneNumber, deviceDbId, meta);
+    return this.issueTokens(user, deviceDbId, meta);
   }
 
   async refresh(refreshToken: string) {
@@ -121,7 +122,7 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    return this.issueTokens(user.id, user.phoneNumber, session.deviceId, {
+    return this.issueTokens(user, session.deviceId, {
       userAgent: session.userAgent ?? undefined,
       ipAddress: session.ipAddress ?? undefined,
     });
@@ -146,13 +147,14 @@ export class AuthService {
       id: user.id,
       phoneNumber: user.phoneNumber,
       displayName: user.displayName,
+      balance: user.balance,
+      currency: 'XOF',
       createdAt: user.createdAt.toISOString(),
     };
   }
 
   private async issueTokens(
-    userId: string,
-    phoneNumber: string,
+    user: { id: string; phoneNumber: string; balance: number },
     deviceId: string | null,
     meta?: { userAgent?: string; ipAddress?: string },
   ) {
@@ -163,7 +165,7 @@ export class AuthService {
     const refreshToken = generateRefreshToken();
 
     const session = await this.sessionsService.create({
-      userId,
+      userId: user.id,
       deviceId,
       refreshTokenHash: sha256(refreshToken),
       expiresAt: new Date(Date.now() + refreshTtl * 1000),
@@ -173,8 +175,8 @@ export class AuthService {
 
     const accessToken = await this.jwtService.signAsync(
       {
-        sub: userId,
-        phoneNumber,
+        sub: user.id,
+        phoneNumber: user.phoneNumber,
         sessionId: session.id,
         deviceId,
       },
@@ -189,8 +191,10 @@ export class AuthService {
       refreshToken,
       expiresIn: accessTtl,
       user: {
-        id: userId,
-        phoneNumber,
+        id: user.id,
+        phoneNumber: user.phoneNumber,
+        balance: user.balance,
+        currency: 'XOF',
       },
     };
   }

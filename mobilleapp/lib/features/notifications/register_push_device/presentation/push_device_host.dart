@@ -29,6 +29,9 @@ class _PushDeviceHostState extends ConsumerState<PushDeviceHost> {
       _registered = true;
       Future.microtask(_register);
     }
+    if (!authed) {
+      _registered = false;
+    }
     return widget.child;
   }
 
@@ -36,10 +39,14 @@ class _PushDeviceHostState extends ConsumerState<PushDeviceHost> {
     final bind = PushMessagingBind(
       onTransferStatus: ({required transferId, required status}) {
         ref.read(transferHistoryTickProvider.notifier).bump();
+        ref.read(walletBalanceTickProvider.notifier).bump();
       },
       onOpenTransfer: (transferId) {
         final ctx = context;
         if (ctx.mounted) ctx.push('/transfers/$transferId');
+      },
+      onWelcomeBonus: () {
+        ref.read(walletBalanceTickProvider.notifier).bump();
       },
     );
     final token = await bind.start();
@@ -53,8 +60,10 @@ class _PushDeviceHostState extends ConsumerState<PushDeviceHost> {
             deviceId: await store.deviceId(),
             platform: Platform.isIOS ? 'ios' : 'android',
           );
+      // Welcome push may have been sent; refresh balance.
+      ref.read(walletBalanceTickProvider.notifier).bump();
     } catch (_) {
-      // Fake Firebase / offline: keep local token for demo.
+      // Offline / fake token: keep local token for demo.
     }
   }
 }
