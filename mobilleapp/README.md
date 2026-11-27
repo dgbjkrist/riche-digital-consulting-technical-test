@@ -15,17 +15,17 @@ flutter run -t lib/main_dev.dart
 # Android emulator:
 #   --dart-define=API_BASE_URL=http://10.0.2.2:3001/api/v1
 # Physical device:
-#   --dart-define=API_BASE_URL=http://\u003cLAN-IP\u003e:3001/api/v1
+#   --dart-define=API_BASE_URL=http://<LAN-IP>:3001/api/v1
 ```
 
 Nest base path is **`/api/v1`** (global prefix + versioning). Default port **3001**.
 
 - iOS simulator → `http://127.0.0.1:3001/api/v1` (default in `main_dev`)
 - Android emulator → `http://10.0.2.2:3001/api/v1`
-- Physical device → `http://\u003cLAN-IP\u003e:3001/api/v1`
+- Physical device → `http://<LAN-IP>:3001/api/v1`
 - Swagger → http://127.0.0.1:3001/api/docs
 
-## Production API (Render)
+## Production / demo API (Render)
 
 Prod entrypoint (`lib/main.dart`) uses:
 
@@ -36,6 +36,41 @@ flutter run -t lib/main.dart
 # or override:
 # flutter run -t lib/main.dart --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
 ```
+
+### Tester contre Render (OTP + labo) — APK pour testeurs
+
+Sur Render → Environment, ajoute puis **Redeploy** :
+
+```text
+SIMULATION_ENABLED=true
+OTP_EXPOSE_IN_RESPONSE=true
+```
+
+Sans `OTP_EXPOSE_IN_RESPONSE` (ou `SIMULATION_ENABLED`), l’API prod ne renvoie **pas** le code OTP (pas de SMS) → les testeurs ne peuvent pas se connecter.
+
+Build APK démo (Render + labo simulation) :
+
+```bash
+flutter build apk \
+  -t lib/main.dart \
+  --dart-define=ENABLE_SIMULATION_LAB=true \
+  --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
+```
+
+Fichier : `build/app/outputs/flutter-apk/app-release.apk`
+
+Dans l’app : après “Continuer”, l’écran OTP affiche **Code de test : 123456**.  
+Labo : **Profil → Labo simulation**.
+
+Run debug équivalent :
+
+```bash
+flutter run -t lib/main.dart \
+  --dart-define=ENABLE_SIMULATION_LAB=true \
+  --dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1
+```
+
+Sans `SIMULATION_ENABLED=true` sur Render, `/api/v1/dev/*` répond `403`.
 
 Swagger (prod): https://rdc-technical-test-api.onrender.com/api/docs
 

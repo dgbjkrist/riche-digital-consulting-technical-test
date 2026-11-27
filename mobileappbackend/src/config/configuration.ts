@@ -3,6 +3,18 @@ export default () => ({
   port: parseInt(process.env.PORT ?? '3000', 10),
   databaseUrl: process.env.DATABASE_URL,
   dbSync: (process.env.DB_SYNC ?? 'true') === 'true',
+  /** Allows /dev/simulation even when NODE_ENV=production (demo / staging on Render). */
+  simulationEnabled:
+    (process.env.SIMULATION_ENABLED ?? 'false') === 'true' ||
+    (process.env.NODE_ENV ?? 'development') !== 'production',
+  /**
+   * Include OTP plaintext as `devCode` in /auth/otp/request.
+   * For the technical-test demo (no real SMS). Never enable on a real banking prod.
+   */
+  otpExposeInResponse:
+    (process.env.OTP_EXPOSE_IN_RESPONSE ?? 'false') === 'true' ||
+    (process.env.SIMULATION_ENABLED ?? 'false') === 'true' ||
+    (process.env.NODE_ENV ?? 'development') !== 'production',
   jwt: {
     accessSecret: process.env.JWT_ACCESS_SECRET,
     accessTtlSeconds: parseInt(process.env.JWT_ACCESS_TTL_SECONDS ?? '900', 10),

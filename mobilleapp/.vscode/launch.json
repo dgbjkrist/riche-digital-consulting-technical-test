@@ -1,17 +1,26 @@
 {
-    // Use IntelliSense to learn about possible attributes.
-    // Hover to view descriptions of existing attributes.
-    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "Wallet dev",
+            "name": "Wallet dev (local API)",
             "request": "launch",
             "type": "dart",
             "program": "lib/main_dev.dart",
             "toolArgs": [
                 "--dart-define=FLAVOR=dev",
+                "--dart-define=ENABLE_SIMULATION_LAB=true",
                 "--dart-define=API_BASE_URL=http://127.0.0.1:3001/api/v1"
+            ]
+        },
+        {
+            "name": "Wallet demo (Render + lab)",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main.dart",
+            "toolArgs": [
+                "--dart-define=FLAVOR=prod",
+                "--dart-define=ENABLE_SIMULATION_LAB=true",
+                "--dart-define=API_BASE_URL=https://rdc-technical-test-api.onrender.com/api/v1"
             ]
         },
         {

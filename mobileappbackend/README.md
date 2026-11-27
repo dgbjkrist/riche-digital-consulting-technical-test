@@ -58,13 +58,21 @@ curl -X POST http://localhost:3000/api/v1/auth/otp/request \
 
 ## Simulation
 
+Les endpoints `/api/v1/dev/*` sont ouverts si :
+- `NODE_ENV` ≠ `production`, **ou**
+- `SIMULATION_ENABLED=true` (à mettre sur Render pour le test technique)
+
 ```bash
-curl -X POST http://localhost:3000/api/v1/dev/simulation/activate \
+curl -X POST http://localhost:3001/api/v1/dev/simulation/activate \
   -H 'Content-Type: application/json' \
   -d '{"scenario":"ACCEPT_THEN_DISCONNECT"}'
 ```
 
 Scénarios : `NORMAL`, `SLOW_30S`, `TIMEOUT`, `ACCEPT_THEN_DISCONNECT`, `NETWORK_CUT`, `HTTP_500`, `HTTP_503`, `SESSION_EXPIRED`, `SESSION_REVOKED`.
+
+Sur Render : Environment → `SIMULATION_ENABLED=true` et `OTP_EXPOSE_IN_RESPONSE=true` → Redeploy.
+
+Sans SMS réel, `OTP_EXPOSE_IN_RESPONSE` (ou `SIMULATION_ENABLED`) fait renvoyer `{ "devCode": "123456" }` dans `POST /auth/otp/request`. Le mobile l’affiche sur l’écran OTP. Le code apparaît aussi dans les logs Render (`OTP_EXPOSE ...`).
 
 ## Tests
 

@@ -37,7 +37,7 @@ class OtpView extends ConsumerWidget {
                         'Code envoyé au $phone',
                         style: const TextStyle(color: WalletColors.muted),
                       ),
-                      if (devCode != null) ...[
+                      if (devCode != null && devCode!.isNotEmpty) ...[
                         const SizedBox(height: 12),
                         Container(
                           padding: const EdgeInsets.all(12),
@@ -46,7 +46,8 @@ class OtpView extends ConsumerWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            'Dev OTP: $devCode',
+                            // Demo / technical test: no real SMS. Code comes from API `devCode`.
+                            'Code de test : $devCode',
                             style: const TextStyle(
                               fontWeight: FontWeight.w600,
                               color: WalletColors.navy,

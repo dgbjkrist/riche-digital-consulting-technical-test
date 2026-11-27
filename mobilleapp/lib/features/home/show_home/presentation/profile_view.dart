@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../../app/ports.dart';
+import '../../../../core/config/app_config.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../session/current_session/presentation/current_session_view_model.dart';
 
@@ -12,6 +13,7 @@ class ProfileView extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(currentSessionProvider).session;
+    final showLab = AppConfig.current.enableSimulationLab;
 
     return SafeArea(
       child: ListView(
@@ -38,6 +40,20 @@ class ProfileView extends ConsumerWidget {
               subtitle: Text(session?.userId ?? '—'),
             ),
           ),
+          if (showLab) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: ListTile(
+                leading: const Icon(Icons.science_outlined),
+                title: const Text('Labo simulation'),
+                subtitle: const Text(
+                  'Activer SLOW_30S, ACCEPT_THEN_DISCONNECT, etc.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push('/app/simulation-lab'),
+              ),
+            ),
+          ],
           const SizedBox(height: 24),
           ElevatedButton(
             style: ElevatedButton.styleFrom(

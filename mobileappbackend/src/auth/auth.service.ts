@@ -52,14 +52,17 @@ export class AuthService {
 
     this.logger.log(`OTP generated for ${dto.phoneNumber}`);
 
-    const isDev =
-      (this.configService.get<string>('nodeEnv') ?? 'development') !==
-      'production';
+    const exposeCode =
+      this.configService.get<boolean>('otpExposeInResponse') ?? false;
+    if (exposeCode) {
+      // Visible in Render logs as a fallback if the client hides the UI.
+      this.logger.warn(`OTP_EXPOSE ${dto.phoneNumber} => ${code}`);
+    }
 
     return {
       message: 'OTP sent',
       expiresIn: ttlSeconds,
-      ...(isDev ? { devCode: code } : {}),
+      ...(exposeCode ? { devCode: code } : {}),
     };
   }
 
